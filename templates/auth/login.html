@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}Log In – QuickBasket{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5 col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <div class="text-center mb-4">
+                    <div class="bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-2" style="width: 50px; height: 50px;">
+                        <i class="fa-solid fa-basket-shopping fs-4"></i>
+                    </div>
+                    <h4 class="fw-bold">Welcome Back</h4>
+                    <p class="text-muted small">Log in to your QuickBasket customer account</p>
+                </div>
+
+                <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Email Address</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-envelope text-muted"></i></span>
+                            <input type="email" name="email" class="form-control border-start-0 bg-light" placeholder="aarav@example.com" value="aarav@example.com" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between">
+                            <label class="form-label small fw-semibold">Password</label>
+                        </div>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-lock text-muted"></i></span>
+                            <input type="password" name="password" class="form-control border-start-0 bg-light" placeholder="••••••••" value="password123" required>
+                        </div>
+                        <div class="form-text small text-muted">Demo password: <code>password123</code></div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary-custom w-100 py-2 fw-bold mb-3">
+                        Log In
+                    </button>
+                </form>
+
+                <div class="text-center border-top pt-3">
+                    <span class="text-muted small">New to QuickBasket?</span>
+                    <a href="{{ url_for('auth.register') }}" class="fw-bold text-success text-decoration-none small ms-1">Create an account</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

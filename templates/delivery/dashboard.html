@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block title %}Delivery Fleet Portal – QuickBasket{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <span class="badge bg-primary mb-1">Rider Portal</span>
+            <h2 class="fw-bold mb-0">Active Deliveries</h2>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('delivery.history') }}" class="btn btn-outline-custom btn-sm">
+                <i class="fa-solid fa-clock-rotate-left me-1"></i> Delivery History
+            </a>
+            <a href="{{ url_for('auth.admin_logout') }}" class="btn btn-outline-danger btn-sm">
+                Log Out
+            </a>
+        </div>
+    </div>
+
+    <!-- Active Deliveries Cards -->
+    {% if deliveries %}
+    <div class="row g-3">
+        {% for d in deliveries %}
+        <div class="col-md-6 col-lg-4">
+            <div class="bg-white p-4 rounded-4 border shadow-sm h-100 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="badge bg-{{ d.delivery_status | status_badge }}">{{ d.delivery_status }}</span>
+                    <span class="fw-bold fs-6">Order #{{ d.order_id }}</span>
+                </div>
+                <div class="mb-3">
+                    <div class="fw-bold text-dark fs-5">{{ d.total_amount | currency }}</div>
+                    <div class="text-muted small">Pickup: <strong>{{ d.store_name }}</strong></div>
+                </div>
+
+                <div class="bg-light p-3 rounded-3 mb-3 small flex-grow-1">
+                    <div class="text-muted">Customer &amp; Drop:</div>
+                    <div class="fw-bold">{{ d.customer_name }}</div>
+                    <div class="text-muted"><i class="fa-solid fa-phone me-1"></i> {{ d.customer_phone }}</div>
+                    <div class="mt-1"><i class="fa-solid fa-location-dot text-danger me-1"></i> {{ d.street }}, {{ d.city }}</div>
+                </div>
+
+                <div class="d-grid mt-auto">
+                    <a href="{{ url_for('delivery.detail', delivery_id=d.delivery_id) }}" class="btn btn-primary-custom">
+                        Manage Delivery <i class="fa-solid fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="bg-white rounded-4 p-5 text-center border shadow-sm">
+        <i class="fa-solid fa-circle-check text-success display-4 mb-3"></i>
+        <h4>All Caught Up!</h4>
+        <p class="text-muted">You have no pending deliveries assigned at the moment.</p>
+        <a href="{{ url_for('delivery.history') }}" class="btn btn-sm btn-outline-custom">View Completed Deliveries</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

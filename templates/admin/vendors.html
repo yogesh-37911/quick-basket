@@ -1,0 +1,66 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Vendors – QuickBasket Admin{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Vendor Management</h3>
+        <p class="text-muted small mb-0">Registered grocery producers and wholesale suppliers</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="bg-white p-4 rounded-4 border shadow-sm">
+            <div class="table-responsive">
+                <table class="table align-middle table-hover">
+                    <thead class="text-muted small text-uppercase">
+                        <tr>
+                            <th>Vendor ID</th>
+                            <th>Company Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Stores Supplied</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for v in vendors %}
+                        <tr>
+                            <td class="fw-bold">#{{ v.vendor_id }}</td>
+                            <td class="fw-semibold">{{ v.vendor_name }}</td>
+                            <td>{{ v.contact_email or '-' }}</td>
+                            <td>{{ v.contact_phone or '-' }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ v.store_count }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="bg-white p-4 rounded-4 border shadow-sm">
+            <h5 class="fw-bold mb-3 text-success"><i class="fa-solid fa-plus me-2"></i> Register Vendor</h5>
+            <form action="{{ url_for('admin.vendors') }}" method="POST">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Vendor / Enterprise Name *</label>
+                    <input type="text" name="name" class="form-control" placeholder="e.g. Sahyadri Organic Farms" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Contact Email</label>
+                    <input type="email" name="email" class="form-control" placeholder="supply@sahyadri.example">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Contact Phone</label>
+                    <input type="tel" name="phone" class="form-control" placeholder="9822019999">
+                </div>
+                <button type="submit" class="btn btn-primary-custom w-100 py-2">
+                    Register Vendor
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

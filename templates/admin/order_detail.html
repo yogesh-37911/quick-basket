@@ -1,0 +1,190 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Manage Order #{{ order.order_id }} – QuickBasket Admin{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1 small">
+                <li class="breadcrumb-item"><a href="{{ url_for('admin.orders') }}" class="text-success text-decoration-none">Orders</a></li>
+                <li class="breadcrumb-item active">Order #{{ order.order_id }}</li>
+            </ol>
+        </nav>
+        <h3 class="fw-bold mb-0">Manage Order #{{ order.order_id }}</h3>
+    </div>
+    <div class="d-flex align-items-center gap-2 mt-2 mt-md-0">
+        <span class="badge bg-{{ order.status | status_badge }} fs-6 px-3 py-2">{{ order.status }}</span>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Status Transition Control (PL/SQL set_order_status procedure) -->
+    <div class="col-12">
+        <div class="bg-white p-4 rounded-4 border shadow-sm">
+            <h5 class="fw-bold mb-3 text-success"><i class="fa-solid fa-arrows-spin me-2"></i> Update Order Workflow Status</h5>
+            <form action="{{ url_for('admin.update_status', order_id=order.order_id) }}" method="POST" class="d-flex flex-wrap align-items-center gap-3">
+                <label class="small fw-semibold text-muted">Advance to Status:</label>
+                <select name="status" class="form-select form-select-sm w-auto">
+                    {% for st in ['PLACED', 'CONFIRMED', 'PACKED', 'DISPATCHED', 'DELIVERED', 'CANCELLED'] %}
+                    <option value="{{ st }}" {% if order.status == st %}selected{% endif %}>{{ st }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-sm btn-primary-custom px-4">
+                    Update via PL/SQL Procedure
+                </button>
+            </form>
+            <div class="form-text small text-muted mt-2">
+                Calls stored procedure <code>set_order_status</code>. Transitions to <code>DELIVERED</code> auto-marks COD payments as SUCCESS.
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Order Line Items -->
+    <div class="col-lg-8">
+        <div class="bg-white p-4 rounded-4 border shadow-sm mb-4">
+            <h5 class="fw-bold mb-3">Order Line Items</h5>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead class="text-muted small text-uppercase">
+                        <tr>
+                            <th>Product</th>
+                            <th class="text-center">Unit Price</th>
+                            <th class="text-center">Quantity</th>
+                            <th class="text-end">Line Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for it in items %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
+                                    <img src="{{ it.image_url }}" alt="{{ it.product_name }}" style="width: 44px; height: 44px; object-fit: cover; border-radius: 6px;">
+                                    <div>
+                                        <div class="fw-bold small">{{ it.product_name }}</div>
+                                        <span class="text-muted small">ID: {{ it.product_id }}</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="text-center small">{{ it.unit_price | currency }}</td>
+                            <td class="text-center fw-bold">{{ it.quantity }}</td>
+                            <td class="text-end fw-bold text-success">{{ it.line_total | currency }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="bg-light p-3 rounded-3 mt-3">
+                <div class="d-flex justify-content-between mb-1 small">
+                    <span class="text-muted">Subtotal</span>
+                    <span>{{ order.subtotal | currency }}</span>
+                </div>
+                {% if order.discount > 0 %}
+                <div class="d-flex justify-content-between mb-1 small text-success">
+                    <span>Discount</span>
+                    <span>-{{ order.discount | currency }}</span>
+                </div>
+                {% endif %}
+                <div class="d-flex justify-content-between mb-2 small">
+                    <span class="text-muted">Delivery Charges</span>
+                    <span>{% if order.delivery_charge == 0 %}FREE{% else %}{{ order.delivery_charge | currency }}{% endif %}</span>
+                </div>
+                <hr class="my-2">
+                <div class="d-flex justify-content-between fw-bold fs-6">
+                    <span>Total Amount</span>
+                    <span class="text-success">{{ order.total_amount | currency }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Audit History -->
+        <div class="bg-white p-4 rounded-4 border shadow-sm">
+            <h5 class="fw-bold mb-3"><i class="fa-solid fa-clock-rotate-left text-success me-2"></i> Audit Trail (ORDER_STATUS_HISTORY)</h5>
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead class="text-muted small">
+                        <tr>
+                            <th>Status</th>
+                            <th>Timestamp</th>
+                            <th>Actor / Updated By</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for h in history %}
+                        <tr>
+                            <td><span class="badge bg-{{ h.status | status_badge }}">{{ h.status }}</span></td>
+                            <td class="small">{{ h.updated_date }}</td>
+                            <td class="small text-muted">{{ h.updated_by }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customer & Fulfillment Metadata -->
+    <div class="col-lg-4">
+        <!-- Customer Info -->
+        <div class="bg-white p-4 rounded-4 border shadow-sm mb-4">
+            <h6 class="fw-bold mb-3 text-success"><i class="fa-solid fa-user me-2"></i> Customer Details</h6>
+            <div class="small">
+                <div class="fw-bold fs-6 mb-1">{{ order.customer_name }}</div>
+                <div class="text-muted mb-1"><i class="fa-solid fa-envelope me-1"></i> {{ order.customer_email }}</div>
+                <div class="text-muted mb-3"><i class="fa-solid fa-phone me-1"></i> {{ order.customer_phone }}</div>
+                <div class="border-top pt-2">
+                    <div class="text-muted">Delivery Address:</div>
+                    <div class="fw-semibold">{{ order.street }}</div>
+                    <div>{{ order.city }} - {{ order.pincode }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Record -->
+        <div class="bg-white p-4 rounded-4 border shadow-sm mb-4">
+            <h6 class="fw-bold mb-3 text-success"><i class="fa-solid fa-credit-card me-2"></i> Payment Details</h6>
+            {% if payment %}
+            <div class="small">
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="text-muted">Payment ID:</span>
+                    <span class="fw-bold">#{{ payment.payment_id }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="text-muted">Mode:</span>
+                    <span class="badge bg-primary">{{ payment.payment_mode }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="text-muted">Status:</span>
+                    <span class="badge bg-{{ payment.payment_status | status_badge }}">{{ payment.payment_status }}</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span class="text-muted">Amount:</span>
+                    <span class="fw-bold text-success">{{ payment.amount | currency }}</span>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Store & Delivery Info -->
+        <div class="bg-white p-4 rounded-4 border shadow-sm">
+            <h6 class="fw-bold mb-3 text-success"><i class="fa-solid fa-truck-fast me-2"></i> Logistics</h6>
+            <div class="small">
+                <div class="mb-2">
+                    <div class="text-muted">Fulfillment Hub:</div>
+                    <div class="fw-bold">{{ order.store_name }}</div>
+                </div>
+                <div class="border-top pt-2">
+                    <div class="text-muted">Delivery Partner:</div>
+                    <div class="fw-bold">{{ delivery.partner_name if delivery else 'Unassigned' }}</div>
+                    {% if delivery and delivery.partner_phone %}
+                    <div class="text-muted"><i class="fa-solid fa-phone me-1"></i> {{ delivery.partner_phone }}</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

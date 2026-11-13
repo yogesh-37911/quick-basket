@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+
+{% block title %}Delivery #{{ delivery.delivery_id }} – QuickBasket{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="mb-4 pb-2 border-bottom">
+        <a href="{{ url_for('delivery.dashboard') }}" class="btn btn-sm btn-outline-secondary mb-2">
+            <i class="fa-solid fa-arrow-left me-1"></i> Back to Deliveries
+        </a>
+        <h2 class="fw-bold mb-0">Delivery Details #{{ delivery.delivery_id }}</h2>
+        <div class="text-muted small">Associated Order: <strong>#{{ delivery.order_id }}</strong></div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <!-- Status Update Action Card -->
+            <div class="bg-white p-4 rounded-4 border shadow-sm mb-4">
+                <h5 class="fw-bold mb-3 text-success">Update Delivery Status</h5>
+                <form action="{{ url_for('delivery.update_status', delivery_id=delivery.delivery_id) }}" method="POST">
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        {% if delivery.delivery_status == 'ASSIGNED' %}
+                            <button type="submit" name="status" value="PICKED_UP" class="btn btn-warning fw-bold px-4 py-2">
+                                <i class="fa-solid fa-box-open me-2"></i> Picked Up from Store
+                            </button>
+                        {% elif delivery.delivery_status == 'PICKED_UP' %}
+                            <button type="submit" name="status" value="ON_THE_WAY" class="btn btn-primary fw-bold px-4 py-2">
+                                <i class="fa-solid fa-person-biking me-2"></i> On the Way to Customer
+                            </button>
+                        {% elif delivery.delivery_status == 'ON_THE_WAY' %}
+                            <button type="submit" name="status" value="DELIVERED" class="btn btn-success fw-bold px-4 py-2">
+                                <i class="fa-solid fa-circle-check me-2"></i> Delivered to Customer
+                            </button>
+                        {% else %}
+                            <span class="badge bg-success fs-6 p-2">Delivery Complete</span>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+
+            <!-- Items -->
+            <div class="bg-white p-4 rounded-4 border shadow-sm">
+                <h5 class="fw-bold mb-3">Order Package Contents</h5>
+                <ul class="list-group list-group-flush">
+                    {% for it in items %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <div>
+                            <span class="fw-bold">{{ it.quantity }}x</span> {{ it.product_name }}
+                            <div class="text-muted small">{{ it.brand }}</div>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <!-- Customer Location -->
+            <div class="bg-white p-4 rounded-4 border shadow-sm mb-4">
+                <h6 class="fw-bold mb-3 text-success"><i class="fa-solid fa-location-dot me-2"></i> Destination</h6>
+                <div class="fw-bold fs-6">{{ delivery.customer_name }}</div>
+                <div class="text-muted small mb-2"><i class="fa-solid fa-phone me-1"></i> {{ delivery.customer_phone }}</div>
+                <div class="p-3 bg-light rounded-3 small">
+                    <div class="fw-semibold">{{ delivery.street }}</div>
+                    <div>{{ delivery.city }} - {{ delivery.pincode }}</div>
+                </div>
+
+                {% if delivery.delivery_instructions_json %}
+                <div class="alert alert-info border small mt-3 mb-0">
+                    <i class="fa-solid fa-comment-dots me-1"></i> <strong>Note:</strong> {{ delivery.delivery_instructions_json }}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Store Pickup -->
+            <div class="bg-white p-4 rounded-4 border shadow-sm">
+                <h6 class="fw-bold mb-3 text-success"><i class="fa-solid fa-store me-2"></i> Pickup Hub</h6>
+                <div class="fw-bold">{{ delivery.store_name }}</div>
+                <div class="text-muted small">{{ delivery.store_city }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Orders – QuickBasket Admin{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Customer Order Fulfillment</h3>
+        <p class="text-muted small mb-0">Track all hyperlocal orders, payment verifications and statuses</p>
+    </div>
+    <!-- Filter by Status -->
+    <div class="d-flex align-items-center gap-2 mt-2 mt-md-0">
+        <label class="small text-muted fw-semibold">Status:</label>
+        <select class="form-select form-select-sm" onchange="location = this.value;">
+            <option value="{{ url_for('admin.orders') }}">All Statuses</option>
+            {% for st in ['PLACED', 'CONFIRMED', 'PACKED', 'DISPATCHED', 'DELIVERED', 'CANCELLED'] %}
+            <option value="{{ url_for('admin.orders', status=st) }}" {% if current_status == st %}selected{% endif %}>
+                {{ st }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+</div>
+
+<div class="bg-white p-4 rounded-4 border shadow-sm">
+    <div class="table-responsive">
+        <table class="table align-middle table-hover">
+            <thead class="text-muted small text-uppercase">
+                <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Fulfillment Store</th>
+                    <th>Date</th>
+                    <th>Total</th>
+                    <th>Payment</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for o in orders %}
+                <tr>
+                    <td class="fw-bold">#{{ o.order_id }}</td>
+                    <td class="fw-semibold">{{ o.customer_name }}</td>
+                    <td class="small">{{ o.store_name }}</td>
+                    <td class="small text-muted">{{ o.order_date.split(' ')[0] if o.order_date else '' }}</td>
+                    <td class="fw-bold text-success">{{ o.total_amount | currency }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ o.payment_mode }} &bull; {{ o.payment_status }}</span></td>
+                    <td><span class="badge bg-{{ o.status | status_badge }}">{{ o.status }}</span></td>
+                    <td>
+                        <a href="{{ url_for('admin.order_detail', order_id=o.order_id) }}" class="btn btn-sm btn-primary-custom py-1 px-3">
+                            Manage
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

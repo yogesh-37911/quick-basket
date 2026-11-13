@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block title %}Track Order #{{ order.order_id }} – QuickBasket{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="bg-white p-4 p-md-5 rounded-4 border shadow-sm">
+                <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+                    <div>
+                        <span class="badge bg-{{ order.status | status_badge }} mb-1">{{ order.status }}</span>
+                        <h3 class="fw-bold mb-0">Live Order Tracking</h3>
+                        <div class="text-muted small">Order #{{ order.order_id }}</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="fw-bold fs-5 text-success">{{ order.total_amount | currency }}</div>
+                        <div class="text-muted small">Estimated: <strong>10-15 mins</strong></div>
+                    </div>
+                </div>
+
+                <!-- Visual Stepper Timeline -->
+                {% set steps = ['PLACED', 'CONFIRMED', 'PACKED', 'DISPATCHED', 'DELIVERED'] %}
+                {% set status_weights = {'PLACED': 1, 'CONFIRMED': 2, 'PACKED': 3, 'DISPATCHED': 4, 'DELIVERED': 5, 'CANCELLED': 0} %}
+                {% set cur_weight = status_weights.get(order.status, 1) %}
+
+                {% if order.status == 'CANCELLED' %}
+                <div class="alert alert-danger d-flex align-items-center gap-2 mb-4">
+                    <i class="fa-solid fa-ban fs-4"></i>
+                    <div>This order has been cancelled and inventory restored.</div>
+                </div>
+                {% else %}
+                <div class="tracking-stepper my-4">
+                    {% for step in steps %}
+                        {% set step_wt = status_weights[step] %}
+                        <div class="step-item {% if cur_weight > step_wt %}completed{% elif cur_weight == step_wt %}active{% endif %}">
+                            <div class="step-dot"></div>
+                            <div class="fw-bold {% if cur_weight >= step_wt %}text-success{% else %}text-muted{% endif %}">
+                                {{ step }}
+                            </div>
+                            <div class="small text-muted">
+                                {% if step == 'PLACED' %}Order received &amp; inventory allocated
+                                {% elif step == 'CONFIRMED' %}Store accepted order
+                                {% elif step == 'PACKED' %}Items packed into safety bag
+                                {% elif step == 'DISPATCHED' %}Partner on the way to delivery address
+                                {% elif step == 'DELIVERED' %}Delivered to your doorstep
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <!-- Partner & Address Card -->
+                <div class="row g-3 bg-light p-3 rounded-3 mt-4">
+                    <div class="col-md-6">
+                        <div class="small text-muted">Delivery Address</div>
+                        <div class="fw-semibold small">{{ order.street }}</div>
+                        <div class="small text-muted">{{ order.city }} - {{ order.pincode }}</div>
+                    </div>
+                    <div class="col-md-6 border-start-md">
+                        <div class="small text-muted">Assigned Delivery Partner</div>
+                        <div class="fw-bold small">{{ order.partner_name or 'Auto-assigning...' }}</div>
+                        {% if order.partner_phone %}
+                            <div class="small text-muted"><i class="fa-solid fa-phone me-1"></i> {{ order.partner_phone }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="text-center mt-4">
+                    <a href="{{ url_for('orders.order_detail', order_id=order.order_id) }}" class="btn btn-outline-custom">
+                        View Full Invoice Details
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

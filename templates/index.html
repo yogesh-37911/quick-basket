@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+
+{% block title %}QuickBasket – Fresh Groceries in 10 Minutes{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Hero Banner -->
+    <div class="hero-banner">
+        <div class="row align-items-center">
+            <div class="col-lg-7">
+                <span class="badge bg-light text-success fw-bold px-3 py-2 rounded-pill mb-3">
+                    <i class="fa-solid fa-bolt text-warning me-1"></i> Hyperfast 10-Min Delivery
+                </span>
+                <h1 class="display-5 fw-extrabold mb-3 text-white">
+                    Fresh Groceries &amp; Daily Essentials Delivered Right to Your Door.
+                </h1>
+                <p class="lead text-white-50 mb-4">
+                    Order farm-fresh vegetables, organic fruits, dairy, and household essentials from your nearest neighborhood store.
+                </p>
+                <form action="{{ url_for('products.catalogue') }}" method="GET" class="d-flex" style="max-width: 520px;">
+                    <input class="form-control hero-search-input" type="search" name="q" placeholder="Search 500+ items (e.g. Milk, Apples, Atta)..." required>
+                    <button class="hero-search-btn" type="submit">
+                        <i class="fa-solid fa-magnifying-glass me-1"></i> Search
+                    </button>
+                </form>
+            </div>
+            <div class="col-lg-5 d-none d-lg-block text-center position-relative">
+                <i class="fa-solid fa-basket-shopping display-1 text-white opacity-25" style="font-size: 11rem;"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Category Highlights -->
+    <div class="mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="fw-bold mb-0">Shop by Category</h3>
+                <p class="text-muted small mb-0">Explore our curated range of fresh groceries</p>
+            </div>
+            <a href="{{ url_for('products.categories_page') }}" class="btn btn-sm btn-outline-custom">View All <i class="fa-solid fa-arrow-right ms-1"></i></a>
+        </div>
+
+        <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-8 g-3">
+            {% set cat_icons = {
+                'Fruits': 'fa-apple-whole',
+                'Vegetables': 'fa-carrot',
+                'Dairy': 'fa-cow',
+                'Snacks': 'fa-cookie',
+                'Beverages': 'fa-mug-hot',
+                'Rice and Grains': 'fa-wheat-awn',
+                'Personal Care': 'fa-pump-soap',
+                'Household Essentials': 'fa-house-chimney-window'
+            } %}
+            {% for cat in categories %}
+            <div class="col">
+                <a href="{{ url_for('products.catalogue', category=cat.category_id) }}" class="category-card">
+                    <div class="category-icon">
+                        <i class="fa-solid {{ cat_icons.get(cat.category_name, 'fa-basket-shopping') }}"></i>
+                    </div>
+                    <span class="small fw-bold">{{ cat.category_name }}</span>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Featured / Popular Products Grid -->
+    <div class="mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="fw-bold mb-0">Popular &amp; Daily Picks</h3>
+                <p class="text-muted small mb-0">Best selling grocery items in your area</p>
+            </div>
+            <a href="{{ url_for('products.catalogue') }}" class="btn btn-sm btn-outline-custom">Explore Catalogue <i class="fa-solid fa-arrow-right ms-1"></i></a>
+        </div>
+
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+            {% for p in products %}
+            <div class="col">
+                <div class="product-card">
+                    <div class="product-img-wrapper">
+                        <a href="{{ url_for('products.detail', product_id=p.product_id) }}">
+                            <img src="{{ p.image_url }}" alt="{{ p.product_name }}" class="product-img" loading="lazy">
+                        </a>
+                        {% if p.total_stock <= 0 %}
+                            <span class="badge bg-danger product-badge-stock">Out of Stock</span>
+                        {% elif p.total_stock <= 10 %}
+                            <span class="badge bg-warning text-dark product-badge-stock">Only {{ p.total_stock }} left</span>
+                        {% else %}
+                            <span class="badge bg-success product-badge-stock">In Stock</span>
+                        {% endif %}
+                    </div>
+                    <div class="product-body">
+                        <div class="product-brand">{{ p.brand or 'QuickBasket' }} &bull; {{ p.category_name }}</div>
+                        <a href="{{ url_for('products.detail', product_id=p.product_id) }}" class="text-decoration-none">
+                            <h5 class="product-title">{{ p.product_name }}</h5>
+                        </a>
+                        <div class="d-flex align-items-center gap-1 mb-3">
+                            <div class="star-rating small">
+                                <i class="fa-solid fa-star"></i>
+                            </div>
+                            <span class="fw-bold small">{{ p.avg_rating }}</span>
+                            <span class="text-muted small">({{ p.review_count }})</span>
+                        </div>
+                        <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top">
+                            <div>
+                                <span class="product-price">{{ p.price | currency }}</span>
+                            </div>
+                            {% if p.total_stock > 0 %}
+                            <form action="{{ url_for('cart.add_to_cart') }}" method="POST" class="ajax-add-cart">
+                                <input type="hidden" name="product_id" value="{{ p.product_id }}">
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit" class="btn btn-sm btn-outline-custom">
+                                    <i class="fa-solid fa-plus me-1"></i> Add
+                                </button>
+                            </form>
+                            {% else %}
+                            <button class="btn btn-sm btn-secondary disabled" disabled>Sold Out</button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Value Propositions -->
+    <div class="bg-white rounded-4 p-4 p-lg-5 border shadow-sm my-5">
+        <div class="row g-4 text-center">
+            <div class="col-md-4">
+                <div class="display-6 text-success mb-3">
+                    <i class="fa-solid fa-truck-fast"></i>
+                </div>
+                <h5 class="fw-bold">10-Minute Delivery</h5>
+                <p class="text-muted small mb-0">Dispatched from your nearest fulfillment micro-store in real-time.</p>
+            </div>
+            <div class="col-md-4">
+                <div class="display-6 text-success mb-3">
+                    <i class="fa-solid fa-leaf"></i>
+                </div>
+                <h5 class="fw-bold">Farm Fresh Quality</h5>
+                <p class="text-muted small mb-0">Sourced directly from verified local farmers and certified brands.</p>
+            </div>
+            <div class="col-md-4">
+                <div class="display-6 text-success mb-3">
+                    <i class="fa-solid fa-shield-check"></i>
+                </div>
+                <h5 class="fw-bold">Atomic ACID Reliability</h5>
+                <p class="text-muted small mb-0">Backed by Oracle PL/SQL transactions and real-time inventory validation.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

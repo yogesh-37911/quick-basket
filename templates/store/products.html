@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block title %}Store Catalog – QuickBasket{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <a href="{{ url_for('store.dashboard') }}" class="btn btn-sm btn-outline-secondary mb-2">
+                <i class="fa-solid fa-arrow-left me-1"></i> Dashboard
+            </a>
+            <h2 class="fw-bold mb-0">Store Products &amp; Prices</h2>
+        </div>
+        <a href="{{ url_for('store.inventory') }}" class="btn btn-sm btn-outline-custom">Manage Stock</a>
+    </div>
+
+    <div class="bg-white p-4 rounded-4 border shadow-sm">
+        <div class="table-responsive">
+            <table class="table align-middle table-hover">
+                <thead class="text-muted small text-uppercase">
+                    <tr>
+                        <th>Product</th>
+                        <th>Category</th>
+                        <th>Price</th>
+                        <th>Current Stock</th>
+                        <th>Reorder Level</th>
+                        <th>Stock Alert</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in products %}
+                    <tr>
+                        <td>
+                            <div class="fw-bold">{{ p.product_name }}</div>
+                            <span class="text-muted small">{{ p.brand }}</span>
+                        </td>
+                        <td><span class="badge bg-light text-dark border">{{ p.category_name }}</span></td>
+                        <td class="fw-bold text-success">{{ p.price | currency }}</td>
+                        <td class="fw-extrabold">{{ p.quantity }}</td>
+                        <td class="text-muted small">{{ p.reorder_level }}</td>
+                        <td>
+                            {% if p.quantity <= p.reorder_level %}
+                                <span class="badge bg-warning text-dark"><i class="fa-solid fa-triangle-exclamation me-1"></i> Low Stock</span>
+                            {% else %}
+                                <span class="badge bg-success-subtle text-success">Healthy</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

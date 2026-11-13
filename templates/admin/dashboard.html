@@ -1,0 +1,234 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Dashboard – QuickBasket Admin{% endblock %}
+
+{% block admin_content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Executive Administration Dashboard</h3>
+    <p class="text-muted small mb-0">Hyperlocal grocery analytics powered by Oracle Database metrics</p>
+</div>
+
+<!-- Key Stat Cards -->
+<div class="row row-cols-1 row-cols-sm-2 row-cols-md-4 g-3 mb-4">
+    <div class="col">
+        <div class="stat-card">
+            <div class="stat-icon-wrapper bg-success-subtle text-success">
+                <i class="fa-solid fa-indian-rupee-sign"></i>
+            </div>
+            <div>
+                <div class="text-muted small">Total Revenue</div>
+                <div class="fw-bold fs-4 text-dark">{{ stats.total_revenue | currency }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="stat-card">
+            <div class="stat-icon-wrapper bg-primary-subtle text-primary">
+                <i class="fa-solid fa-cart-shopping"></i>
+            </div>
+            <div>
+                <div class="text-muted small">Total Orders</div>
+                <div class="fw-bold fs-4 text-dark">{{ stats.total_orders }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="stat-card">
+            <div class="stat-icon-wrapper bg-info-subtle text-info">
+                <i class="fa-solid fa-users"></i>
+            </div>
+            <div>
+                <div class="text-muted small">Customers</div>
+                <div class="fw-bold fs-4 text-dark">{{ stats.total_customers }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="stat-card">
+            <div class="stat-icon-wrapper bg-warning-subtle text-warning">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <div>
+                <div class="text-muted small">Low Stock Items</div>
+                <div class="fw-bold fs-4 text-dark">{{ stats.low_stock_count }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Section -->
+<div class="row g-4 mb-4">
+    <!-- Daily Sales Line Chart -->
+    <div class="col-lg-8">
+        <div class="bg-white p-4 rounded-4 border shadow-sm h-100">
+            <h5 class="fw-bold mb-3"><i class="fa-solid fa-chart-line text-success me-2"></i> Daily Sales Trend</h5>
+            <canvas id="dailySalesChart" style="max-height: 280px;"></canvas>
+        </div>
+    </div>
+
+    <!-- Order Status Pie Chart -->
+    <div class="col-lg-4">
+        <div class="bg-white p-4 rounded-4 border shadow-sm h-100">
+            <h5 class="fw-bold mb-3"><i class="fa-solid fa-chart-pie text-success me-2"></i> Order Statuses</h5>
+            <canvas id="orderStatusChart" style="max-height: 280px;"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Top Selling Products Bar Chart -->
+    <div class="col-lg-6">
+        <div class="bg-white p-4 rounded-4 border shadow-sm">
+            <h5 class="fw-bold mb-3"><i class="fa-solid fa-award text-success me-2"></i> Top Selling Products</h5>
+            <canvas id="topProductsChart" style="max-height: 260px;"></canvas>
+        </div>
+    </div>
+
+    <!-- Store Revenue Distribution -->
+    <div class="col-lg-6">
+        <div class="bg-white p-4 rounded-4 border shadow-sm">
+            <h5 class="fw-bold mb-3"><i class="fa-solid fa-store text-success me-2"></i> Revenue by Micro-Store</h5>
+            <canvas id="storeRevenueChart" style="max-height: 260px;"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Orders Table -->
+<div class="bg-white p-4 rounded-4 border shadow-sm">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Recent Order Activity</h5>
+        <a href="{{ url_for('admin.orders') }}" class="btn btn-sm btn-outline-custom">View All Orders</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead class="text-muted small text-uppercase">
+                <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Store</th>
+                    <th>Date</th>
+                    <th>Amount</th>
+                    <th>Payment</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for o in recent_orders %}
+                <tr>
+                    <td class="fw-bold">#{{ o.order_id }}</td>
+                    <td>{{ o.customer_name }}</td>
+                    <td class="small">{{ o.store_name }}</td>
+                    <td class="small text-muted">{{ o.order_date.split(' ')[0] if o.order_date else '' }}</td>
+                    <td class="fw-bold text-success">{{ o.total_amount | currency }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ o.payment_mode }} &bull; {{ o.payment_status }}</span></td>
+                    <td><span class="badge bg-{{ o.status | status_badge }}">{{ o.status }}</span></td>
+                    <td>
+                        <a href="{{ url_for('admin.order_detail', order_id=o.order_id) }}" class="btn btn-sm btn-light border py-1 px-2">
+                            Manage
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block admin_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    // 1. Daily Sales Line Chart
+    try {
+        const res = await fetch('/admin/api/chart/daily-sales');
+        const d = await res.json();
+        new Chart(document.getElementById('dailySalesChart'), {
+            type: 'line',
+            data: {
+                labels: d.labels,
+                datasets: [{
+                    label: 'Sales (₹)',
+                    data: d.data,
+                    borderColor: '#1B5E20',
+                    backgroundColor: 'rgba(27, 94, 32, 0.1)',
+                    fill: true,
+                    tension: 0.35,
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+    } catch(e) {}
+
+    // 2. Order Status Doughnut Chart
+    try {
+        const res = await fetch('/admin/api/chart/order-status');
+        const d = await res.json();
+        new Chart(document.getElementById('orderStatusChart'), {
+            type: 'doughnut',
+            data: {
+                labels: d.labels,
+                datasets: [{
+                    data: d.data,
+                    backgroundColor: ['#3B82F6', '#06B6D4', '#F59E0B', '#8B5CF6', '#10B981', '#EF4444']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+    } catch(e) {}
+
+    // 3. Top Products Chart
+    try {
+        const res = await fetch('/admin/api/chart/top-products');
+        const d = await res.json();
+        new Chart(document.getElementById('topProductsChart'), {
+            type: 'bar',
+            data: {
+                labels: d.labels,
+                datasets: [{
+                    label: 'Units Sold',
+                    data: d.data,
+                    backgroundColor: '#81C784',
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    } catch(e) {}
+
+    // 4. Store Revenue Chart
+    try {
+        const res = await fetch('/admin/api/chart/store-revenue');
+        const d = await res.json();
+        new Chart(document.getElementById('storeRevenueChart'), {
+            type: 'bar',
+            data: {
+                labels: d.labels,
+                datasets: [{
+                    label: 'Revenue (₹)',
+                    data: d.data,
+                    backgroundColor: '#1B5E20',
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    } catch(e) {}
+});
+</script>
+{% endblock %}

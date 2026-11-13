@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+
+{% block title %}My Basket – QuickBasket{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="mb-4 pb-2 border-bottom">
+        <h2 class="fw-bold mb-1">My Shopping Basket</h2>
+        <p class="text-muted small mb-0">Review items, apply coupons and proceed to instant checkout</p>
+    </div>
+
+    {% if cart_items %}
+    <div class="row g-4">
+        <!-- Cart Items Table -->
+        <div class="col-lg-8">
+            <div class="bg-white p-4 rounded-4 border shadow-sm">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="text-muted small text-uppercase">
+                            <tr>
+                                <th scope="col" style="min-width: 250px;">Product</th>
+                                <th scope="col" class="text-center">Price</th>
+                                <th scope="col" class="text-center" style="width: 140px;">Quantity</th>
+                                <th scope="col" class="text-end">Total</th>
+                                <th scope="col"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in cart_items %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <img src="{{ item.image_url }}" alt="{{ item.product_name }}" style="width: 60px; height: 60px; object-fit: cover; border-radius: 8px;">
+                                        <div>
+                                            <a href="{{ url_for('products.detail', product_id=item.product_id) }}" class="fw-bold text-dark text-decoration-none">
+                                                {{ item.product_name }}
+                                            </a>
+                                            <div class="text-muted small">{{ item.brand }}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="text-center fw-semibold">{{ item.price | currency }}</td>
+                                <td>
+                                    <form action="{{ url_for('cart.update_quantity') }}" method="POST" class="d-flex align-items-center justify-content-center">
+                                        <input type="hidden" name="product_id" value="{{ item.product_id }}">
+                                        <button type="submit" name="action" value="decrease" class="btn btn-sm btn-light border px-2 py-1"><i class="fa-solid fa-minus small"></i></button>
+                                        <span class="mx-2 fw-bold">{{ item.quantity }}</span>
+                                        <button type="submit" name="action" value="increase" class="btn btn-sm btn-light border px-2 py-1"><i class="fa-solid fa-plus small"></i></button>
+                                    </form>
+                                </td>
+                                <td class="text-end fw-bold text-success">{{ item.line_total | currency }}</td>
+                                <td class="text-end">
+                                    <form action="{{ url_for('cart.remove_from_cart') }}" method="POST">
+                                        <input type="hidden" name="product_id" value="{{ item.product_id }}">
+                                        <button type="submit" class="btn btn-sm text-danger border-0 p-1" title="Remove item">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bill Summary & Coupon -->
+        <div class="col-lg-4">
+            <!-- Coupon Box -->
+            <div class="bg-white p-4 rounded-4 border shadow-sm mb-3">
+                <h6 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-ticket text-success"></i> Apply Discount Coupon
+                </h6>
+                {% if coupon_code %}
+                <div class="alert alert-success d-flex justify-content-between align-items-center p-2 mb-0">
+                    <div>
+                        <span class="fw-bold">{{ coupon_code }}</span> applied!
+                        <div class="small text-success">Saved {{ discount | currency }}</div>
+                    </div>
+                    <form action="{{ url_for('cart.remove_coupon') }}" method="POST">
+                        <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2">Remove</button>
+                    </form>
+                </div>
+                {% else %}
+                <form action="{{ url_for('cart.apply_coupon') }}" method="POST" class="d-flex gap-2">
+                    <input type="text" name="coupon_code" class="form-control form-control-sm text-uppercase fw-bold" placeholder="e.g. SAVE10 or FRESH50" required>
+                    <button type="submit" class="btn btn-sm btn-primary-custom">Apply</button>
+                </form>
+                <div class="form-text small mt-2">Available coupons: <code>SAVE10</code>, <code>FRESH50</code>, <code>FLAT100</code></div>
+                {% endif %}
+            </div>
+
+            <!-- Bill Details -->
+            <div class="bg-white p-4 rounded-4 border shadow-sm">
+                <h5 class="fw-bold mb-3">Bill Summary</h5>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Item Subtotal</span>
+                    <span class="fw-semibold">{{ subtotal | currency }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2 text-success">
+                    <span>Coupon Discount</span>
+                    <span class="fw-semibold">-{{ discount | currency }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-muted">Delivery Charge</span>
+                    <span class="fw-semibold">
+                        {% if delivery_charge == 0 %}
+                            <span class="text-success fw-bold">FREE</span>
+                        {% else %}
+                            {{ delivery_charge | currency }}
+                        {% endif %}
+                    </span>
+                </div>
+                {% if delivery_charge > 0 %}
+                <div class="alert alert-light border small text-muted p-2 mb-3">
+                    <i class="fa-solid fa-info-circle text-primary me-1"></i> Add items worth ₹{{ (499 - (subtotal - discount))|round|int if (subtotal - discount) < 499 else (999 - (subtotal - discount))|round|int }} more for cheaper or FREE delivery!
+                </div>
+                {% endif %}
+                <hr>
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <span class="fs-5 fw-bold">To Pay</span>
+                    <span class="fs-4 fw-extrabold text-success">{{ total | currency }}</span>
+                </div>
+
+                <a href="{{ url_for('orders.checkout') }}" class="btn btn-primary-custom w-100 py-3 fw-bold fs-6">
+                    Proceed to Checkout <i class="fa-solid fa-arrow-right ms-2"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="bg-white rounded-4 p-5 text-center border shadow-sm my-4">
+        <div class="display-3 text-muted mb-3">
+            <i class="fa-solid fa-basket-shopping text-success opacity-50"></i>
+        </div>
+        <h3 class="fw-bold">Your basket is empty</h3>
+        <p class="text-muted mb-4">Looks like you haven't added any fresh groceries to your basket yet.</p>
+        <a href="{{ url_for('products.catalogue') }}" class="btn btn-primary-custom px-4 py-2 fw-semibold">
+            <i class="fa-solid fa-plus me-1"></i> Start Shopping Now
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

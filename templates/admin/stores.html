@@ -1,0 +1,80 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Stores – QuickBasket Admin{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Fulfillment Micro-Stores</h3>
+        <p class="text-muted small mb-0">Hyperlocal distribution dark-stores and retail hubs</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="bg-white p-4 rounded-4 border shadow-sm">
+            <div class="table-responsive">
+                <table class="table align-middle table-hover">
+                    <thead class="text-muted small text-uppercase">
+                        <tr>
+                            <th>Store ID</th>
+                            <th>Store Name</th>
+                            <th>City &amp; Pincode</th>
+                            <th>Vendor Partner</th>
+                            <th>Stocked SKUs</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in stores %}
+                        <tr>
+                            <td class="fw-bold">#{{ s.store_id }}</td>
+                            <td class="fw-semibold">{{ s.store_name }}</td>
+                            <td>{{ s.city }} - {{ s.pincode }}</td>
+                            <td>{{ s.vendor_name }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ s.stocked_products }} items</span></td>
+                            <td>
+                                <span class="badge bg-{% if s.is_active == 'Y' %}success{% else %}secondary{% endif %}">
+                                    {% if s.is_active == 'Y' %}Active{% else %}Inactive{% endif %}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="bg-white p-4 rounded-4 border shadow-sm">
+            <h5 class="fw-bold mb-3 text-success"><i class="fa-solid fa-plus me-2"></i> Add Micro-Store</h5>
+            <form action="{{ url_for('admin.stores') }}" method="POST">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Store Name *</label>
+                    <input type="text" name="name" class="form-control" placeholder="QuickBasket Baner" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Vendor Partner *</label>
+                    <select name="vendor_id" class="form-select" required>
+                        {% for v in vendors %}
+                        <option value="{{ v.vendor_id }}">{{ v.vendor_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">City *</label>
+                    <input type="text" name="city" class="form-control" placeholder="Pune" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Pincode *</label>
+                    <input type="text" name="pincode" class="form-control" placeholder="411045" required>
+                </div>
+                <button type="submit" class="btn btn-primary-custom w-100 py-2">
+                    Open Store Hub
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

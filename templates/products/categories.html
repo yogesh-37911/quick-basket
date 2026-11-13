@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block title %}All Categories – QuickBasket{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="mb-4 pb-2 border-bottom">
+        <h2 class="fw-bold mb-1">Browse Grocery Categories</h2>
+        <p class="text-muted small mb-0">Explore primary product categories and specialized subcategories</p>
+    </div>
+
+    <div class="row g-4">
+        {% for parent in parent_categories %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 border-0 shadow-sm rounded-4 p-3 bg-white">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h5 class="fw-bold mb-0 text-success">
+                        <i class="fa-solid fa-folder-open me-2"></i> {{ parent.category_name }}
+                    </h5>
+                    <a href="{{ url_for('products.catalogue', category=parent.category_id) }}" class="btn btn-sm btn-outline-custom">
+                        View ({{ parent.product_count }})
+                    </a>
+                </div>
+
+                {% if sub_categories.get(parent.category_id) %}
+                <div class="ps-3 border-start border-2 border-success">
+                    <div class="small fw-semibold text-muted mb-2">Subcategories:</div>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for sub in sub_categories.get(parent.category_id) %}
+                        <a href="{{ url_for('products.catalogue', category=sub.category_id) }}" class="badge bg-light text-dark border p-2 text-decoration-none">
+                            <i class="fa-solid fa-angle-right text-success me-1"></i> {{ sub.category_name }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% else %}
+                <p class="text-muted small mb-0">Direct farm-fresh essentials in {{ parent.category_name }}.</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

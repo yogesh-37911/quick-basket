@@ -1,0 +1,79 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Analytics Reports – QuickBasket Admin{% endblock %}
+
+{% block admin_content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Database Reports &amp; Analytics</h3>
+    <p class="text-muted small mb-0">Compiled SQL views &amp; aggregations from Oracle Database</p>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Top Spending Customers (Task 4 CTE / Task 2 Subqueries) -->
+    <div class="col-lg-6">
+        <div class="bg-white p-4 rounded-4 border shadow-sm h-100">
+            <h5 class="fw-bold mb-3 text-success">
+                <i class="fa-solid fa-crown me-2 text-warning"></i> Top 10 High-Value Customers
+            </h5>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <thead class="text-muted small">
+                        <tr>
+                            <th>Customer</th>
+                            <th>Orders</th>
+                            <th class="text-end">Total Spent</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tc in top_customers %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold small">{{ tc.name }}</div>
+                                <div class="text-muted small" style="font-size: 0.75rem;">{{ tc.email }}</div>
+                            </td>
+                            <td><span class="badge bg-light text-dark border">{{ tc.order_count }}</span></td>
+                            <td class="text-end fw-bold text-success">{{ tc.total_spent | currency }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Low Stock Inventory Report (Task 5 Product_Inventory_View) -->
+    <div class="col-lg-6">
+        <div class="bg-white p-4 rounded-4 border shadow-sm h-100">
+            <h5 class="fw-bold mb-3 text-danger">
+                <i class="fa-solid fa-triangle-exclamation me-2"></i> Low Stock Alert Report
+            </h5>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <thead class="text-muted small">
+                        <tr>
+                            <th>Store</th>
+                            <th>Product</th>
+                            <th class="text-center">Stock</th>
+                            <th class="text-center">Reorder</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ls in low_stock %}
+                        <tr>
+                            <td class="small">{{ ls.store_name }}</td>
+                            <td class="fw-semibold small">{{ ls.product_name }}</td>
+                            <td class="text-center">
+                                <span class="badge bg-{% if ls.quantity == 0 %}danger{% else %}warning text-dark{% endif %}">
+                                    {{ ls.quantity }}
+                                </span>
+                            </td>
+                            <td class="text-center text-muted small">{{ ls.reorder_level }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

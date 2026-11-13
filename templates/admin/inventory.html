@@ -1,0 +1,72 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Inventory – QuickBasket Admin{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Store Inventory &amp; Stock Levels</h3>
+        <p class="text-muted small mb-0">Enforced by Oracle non-negative constraint <code>ck_inv_qty</code> and <code>TRG_INVENTORY_NO_NEGATIVE</code></p>
+    </div>
+    <!-- Filter by Store -->
+    <div class="d-flex align-items-center gap-2 mt-2 mt-md-0">
+        <label class="small text-muted fw-semibold">Store:</label>
+        <select class="form-select form-select-sm" onchange="location = this.value;">
+            <option value="{{ url_for('admin.inventory') }}">All Stores</option>
+            {% for s in stores %}
+            <option value="{{ url_for('admin.inventory', store_id=s.store_id) }}" {% if current_store == s.store_id %}selected{% endif %}>
+                {{ s.store_name }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+</div>
+
+<div class="bg-white p-4 rounded-4 border shadow-sm">
+    <div class="table-responsive">
+        <table class="table align-middle table-hover">
+            <thead class="text-muted small text-uppercase">
+                <tr>
+                    <th>Store</th>
+                    <th>Product</th>
+                    <th>Price</th>
+                    <th>Current Quantity</th>
+                    <th>Reorder Level</th>
+                    <th>Stock Alert</th>
+                    <th style="min-width: 180px;">Update Stock</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for inv in inventory %}
+                <tr class="{% if inv.quantity <= inv.reorder_level %}table-warning{% endif %}">
+                    <td class="fw-semibold small">{{ inv.store_name }}</td>
+                    <td>
+                        <div class="fw-bold">{{ inv.product_name }}</div>
+                        <span class="text-muted small">{{ inv.brand }}</span>
+                    </td>
+                    <td class="small">{{ inv.price | currency }}</td>
+                    <td class="fw-extrabold fs-6">{{ inv.quantity }}</td>
+                    <td class="text-muted small">{{ inv.reorder_level }}</td>
+                    <td>
+                        {% if inv.quantity == 0 %}
+                            <span class="badge bg-danger"><i class="fa-solid fa-circle-xmark me-1"></i> Out of Stock</span>
+                        {% elif inv.quantity <= inv.reorder_level %}
+                            <span class="badge bg-warning text-dark"><i class="fa-solid fa-triangle-exclamation me-1"></i> Low Stock</span>
+                        {% else %}
+                            <span class="badge bg-success-subtle text-success"><i class="fa-solid fa-circle-check me-1"></i> Healthy</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <form action="{{ url_for('admin.inventory', store_id=current_store) }}" method="POST" class="d-flex gap-2">
+                            <input type="hidden" name="inventory_id" value="{{ inv.inventory_id }}">
+                            <input type="number" name="quantity" class="form-control form-control-sm" value="{{ inv.quantity }}" min="0" style="width: 80px;" required>
+                            <button type="submit" class="btn btn-sm btn-outline-success">Update</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

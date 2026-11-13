@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+
+{% block title %}Product Catalogue – QuickBasket{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Breadcrumb & Title -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1 small">
+                    <li class="breadcrumb-item"><a href="{{ url_for('products.home') }}" class="text-success text-decoration-none">Home</a></li>
+                    <li class="breadcrumb-item active">Catalogue</li>
+                </ol>
+            </nav>
+            <h2 class="fw-bold mb-0">Grocery Catalogue ({{ products|length }} items)</h2>
+        </div>
+        <!-- Sort Control -->
+        <div class="d-flex align-items-center gap-2 mt-2 mt-md-0">
+            <label class="small text-muted fw-semibold">Sort By:</label>
+            <select class="form-select form-select-sm" onchange="location = this.value;">
+                <option value="{{ url_for('products.catalogue', category=current_filters.category, brand=current_filters.brand, q=current_filters.q, sort='popular') }}" {% if current_filters.sort == 'popular' %}selected{% endif %}>Popularity</option>
+                <option value="{{ url_for('products.catalogue', category=current_filters.category, brand=current_filters.brand, q=current_filters.q, sort='price_asc') }}" {% if current_filters.sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+                <option value="{{ url_for('products.catalogue', category=current_filters.category, brand=current_filters.brand, q=current_filters.q, sort='price_desc') }}" {% if current_filters.sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+                <option value="{{ url_for('products.catalogue', category=current_filters.category, brand=current_filters.brand, q=current_filters.q, sort='name_asc') }}" {% if current_filters.sort == 'name_asc' %}selected{% endif %}>Name: A to Z</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Filter Sidebar -->
+        <div class="col-lg-3">
+            <div class="bg-white p-3 rounded-4 border shadow-sm sticky-top" style="top: 85px;">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="fa-solid fa-filter me-2 text-success"></i>Filters</h5>
+                    <a href="{{ url_for('products.catalogue') }}" class="text-muted small text-decoration-none">Reset All</a>
+                </div>
+
+                <form method="GET" action="{{ url_for('products.catalogue') }}">
+                    {% if current_filters.q %}
+                        <input type="hidden" name="q" value="{{ current_filters.q }}">
+                    {% endif %}
+
+                    <!-- Category Filter -->
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold small text-uppercase text-muted">Category</label>
+                        <select name="category" class="form-select form-select-sm mb-2" onchange="this.form.submit()">
+                            <option value="">All Categories</option>
+                            {% for c in categories %}
+                            <option value="{{ c.category_id }}" {% if current_filters.category == c.category_id|string %}selected{% endif %}>
+                                {{ c.category_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Brand Filter -->
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold small text-uppercase text-muted">Brand</label>
+                        <select name="brand" class="form-select form-select-sm mb-2" onchange="this.form.submit()">
+                            <option value="">All Brands</option>
+                            {% for b in brands %}
+                            <option value="{{ b }}" {% if current_filters.brand == b %}selected{% endif %}>{{ b }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Price Filter -->
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small text-uppercase text-muted">Price Range (₹)</label>
+                        <div class="d-flex gap-2">
+                            <input type="number" name="min_price" class="form-control form-control-sm" placeholder="Min" value="{{ current_filters.min_price }}">
+                            <input type="number" name="max_price" class="form-control form-control-sm" placeholder="Max" value="{{ current_filters.max_price }}">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-sm btn-primary-custom w-100">
+                        Apply Filters
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Products Grid -->
+        <div class="col-lg-9">
+            {% if products %}
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-3">
+                {% for p in products %}
+                <div class="col">
+                    <div class="product-card">
+                        <div class="product-img-wrapper">
+                            <a href="{{ url_for('products.detail', product_id=p.product_id) }}">
+                                <img src="{{ p.image_url }}" alt="{{ p.product_name }}" class="product-img" loading="lazy">
+                            </a>
+                            {% if p.total_stock <= 0 %}
+                                <span class="badge bg-danger product-badge-stock">Out of Stock</span>
+                            {% elif p.total_stock <= 10 %}
+                                <span class="badge bg-warning text-dark product-badge-stock">Only {{ p.total_stock }} left</span>
+                            {% else %}
+                                <span class="badge bg-success product-badge-stock">In Stock</span>
+                            {% endif %}
+                        </div>
+                        <div class="product-body">
+                            <div class="product-brand">{{ p.brand or 'QuickBasket' }} &bull; {{ p.category_name }}</div>
+                            <a href="{{ url_for('products.detail', product_id=p.product_id) }}" class="text-decoration-none">
+                                <h5 class="product-title">{{ p.product_name }}</h5>
+                            </a>
+                            <div class="d-flex align-items-center gap-1 mb-3">
+                                <div class="star-rating small">
+                                    <i class="fa-solid fa-star"></i>
+                                </div>
+                                <span class="fw-bold small">{{ p.avg_rating }}</span>
+                                <span class="text-muted small">({{ p.review_count }})</span>
+                            </div>
+                            <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top">
+                                <div>
+                                    <span class="product-price">{{ p.price | currency }}</span>
+                                </div>
+                                {% if p.total_stock > 0 %}
+                                <form action="{{ url_for('cart.add_to_cart') }}" method="POST" class="ajax-add-cart">
+                                    <input type="hidden" name="product_id" value="{{ p.product_id }}">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <button type="submit" class="btn btn-sm btn-outline-custom">
+                                        <i class="fa-solid fa-plus me-1"></i> Add
+                                    </button>
+                                </form>
+                                {% else %}
+                                <button class="btn btn-sm btn-secondary disabled" disabled>Sold Out</button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="bg-white rounded-4 p-5 text-center border">
+                <i class="fa-solid fa-basket-shopping text-muted display-4 mb-3"></i>
+                <h4>No products found</h4>
+                <p class="text-muted">Try adjusting your filters or search terms.</p>
+                <a href="{{ url_for('products.catalogue') }}" class="btn btn-sm btn-primary-custom">Clear Filters</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

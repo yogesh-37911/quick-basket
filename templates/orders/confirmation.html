@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block title %}Order Confirmed – QuickBasket{% endblock %}
+
+{% block content %}
+<div class="container py-5 text-center">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-6">
+            <div class="bg-white p-5 rounded-4 border shadow-sm">
+                <div class="display-3 text-success mb-3">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+                <h2 class="fw-bold mb-2">Order Confirmed!</h2>
+                <p class="text-muted mb-4">Your grocery order has been successfully placed in the database.</p>
+
+                <div class="bg-light p-3 rounded-3 text-start mb-4">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted small">Order ID:</span>
+                        <span class="fw-bold">#{{ order.order_id }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted small">Order Total:</span>
+                        <span class="fw-bold text-success">{{ order.total_amount | currency }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted small">Payment Mode:</span>
+                        <span class="badge bg-secondary">{{ order.payment_mode }} ({{ order.payment_status }})</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted small">Delivery Address:</span>
+                        <span class="small fw-semibold text-end">{{ order.street }}, {{ order.city }}</span>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-column flex-sm-row gap-3 justify-content-center">
+                    <a href="{{ url_for('orders.track', order_id=order.order_id) }}" class="btn btn-primary-custom px-4 py-2">
+                        <i class="fa-solid fa-location-crosshairs me-2"></i> Track Order Live
+                    </a>
+                    <a href="{{ url_for('orders.my_orders') }}" class="btn btn-outline-custom px-4 py-2">
+                        View All Orders
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

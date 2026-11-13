@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+
+{% block title %}Order #{{ order.order_id }} – QuickBasket{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1 small">
+                    <li class="breadcrumb-item"><a href="{{ url_for('orders.my_orders') }}" class="text-success text-decoration-none">My Orders</a></li>
+                    <li class="breadcrumb-item active">Order #{{ order.order_id }}</li>
+                </ol>
+            </nav>
+            <h2 class="fw-bold mb-0">Order Details #{{ order.order_id }}</h2>
+        </div>
+        <div class="d-flex align-items-center gap-2 mt-2 mt-md-0">
+            <span class="badge bg-{{ order.status | status_badge }} fs-6 px-3 py-2">{{ order.status }}</span>
+            {% if order.status in ('PLACED', 'CONFIRMED') %}
+            <form action="{{ url_for('orders.cancel_order', order_id=order.order_id) }}" method="POST" onsubmit="return confirm('Are you sure you want to cancel this order? Stock will be atomically restored.');">
+                <button type="submit" class="btn btn-sm btn-outline-danger">
+                    <i class="fa-solid fa-ban me-1"></i> Cancel Order
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Order Items -->
+        <div class="col-lg-8">
+            <div class="bg-white p-4 rounded-4 border shadow-sm mb-4">
+                <h5 class="fw-bold mb-3">Purchased Items</h5>
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead class="text-muted small text-uppercase">
+                            <tr>
+                                <th>Product</th>
+                                <th class="text-center">Unit Price</th>
+                                <th class="text-center">Qty</th>
+                                <th class="text-end">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for it in items %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <img src="{{ it.image_url }}" alt="{{ it.product_name }}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 6px;">
+                                        <div>
+                                            <a href="{{ url_for('products.detail', product_id=it.product_id) }}" class="fw-bold text-dark text-decoration-none small">
+                                                {{ it.product_name }}
+                                            </a>
+                                            <div class="text-muted small">{{ it.brand }}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="text-center small">{{ it.unit_price | currency }}</td>
+                                <td class="text-center fw-bold">{{ it.quantity }}</td>
+                                <td class="text-end fw-bold text-success">{{ it.line_total | currency }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Price Breakdown -->
+                <div class="bg-light p-3 rounded-3 mt-3">
+                    <div class="d-flex justify-content-between mb-1 small">
+                        <span class="text-muted">Subtotal</span>
+                        <span>{{ order.subtotal | currency }}</span>
+                    </div>
+                    {% if order.discount > 0 %}
+                    <div class="d-flex justify-content-between mb-1 small text-success">
+                        <span>Discount Applied</span>
+                        <span>-{{ order.discount | currency }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="d-flex justify-content-between mb-2 small">
+                        <span class="text-muted">Delivery Charges</span>
+                        <span>{% if order.delivery_charge == 0 %}FREE{% else %}{{ order.delivery_charge | currency }}{% endif %}</span>
+                    </div>
+                    <hr class="my-2">
+                    <div class="d-flex justify-content-between fw-bold fs-6">
+                        <span>Order Total</span>
+                        <span class="text-success">{{ order.total_amount | currency }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Audit Trail (Module 4 Task 1) -->
+            <div class="bg-white p-4 rounded-4 border shadow-sm">
+                <h5 class="fw-bold mb-3"><i class="fa-solid fa-clock-rotate-left me-2 text-success"></i> Status History (Audit Trail)</h5>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead class="text-muted small">
+                            <tr>
+                                <th>Status</th>
+                                <th>Timestamp</th>
+                                <th>Updated By</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for h in history %}
+                            <tr>
+                                <td><span class="badge bg-{{ h.status | status_badge }}">{{ h.status }}</span></td>
+                                <td class="small">{{ h.updated_date }}</td>
+                                <td class="small text-muted">{{ h.updated_by }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Meta Sidebar -->
+        <div class="col-lg-4">
+            <!-- Delivery Info -->
+            <div class="bg-white p-4 rounded-4 border shadow-sm mb-4">
+                <h6 class="fw-bold mb-3 text-success"><i class="fa-solid fa-location-dot me-2"></i> Delivery Details</h6>
+                <div class="small mb-2">
+                    <div class="text-muted">Delivering to:</div>
+                    <div class="fw-semibold">{{ order.street }}</div>
+                    <div>{{ order.delivery_city }} - {{ order.pincode }}</div>
+                </div>
+                {% if delivery and delivery.partner_name %}
+                <hr class="my-2">
+                <div class="small">
+                    <div class="text-muted">Delivery Partner:</div>
+                    <div class="fw-bold">{{ delivery.partner_name }}</div>
+                    <div class="text-muted"><i class="fa-solid fa-phone me-1"></i> {{ delivery.partner_phone }}</div>
+                    {% if delivery.vehicle_no %}<div class="text-muted"><i class="fa-solid fa-motorcycle me-1"></i> {{ delivery.vehicle_no }}</div>{% endif %}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Payment Info -->
+            <div class="bg-white p-4 rounded-4 border shadow-sm mb-4">
+                <h6 class="fw-bold mb-3 text-success"><i class="fa-solid fa-credit-card me-2"></i> Payment Information</h6>
+                {% if payment %}
+                <div class="small">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">Payment Mode:</span>
+                        <span class="fw-semibold">{{ payment.payment_mode }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">Payment Status:</span>
+                        <span class="badge bg-{{ payment.payment_status | status_badge }}">{{ payment.payment_status }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Paid Date:</span>
+                        <span>{{ payment.paid_date or 'Pending' }}</span>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="d-grid">
+                <a href="{{ url_for('orders.track', order_id=order.order_id) }}" class="btn btn-primary-custom py-2">
+                    <i class="fa-solid fa-location-crosshairs me-2"></i> Live Tracking
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+
+{% block title %}Store Inventory – QuickBasket{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <a href="{{ url_for('store.dashboard') }}" class="btn btn-sm btn-outline-secondary mb-2">
+                <i class="fa-solid fa-arrow-left me-1"></i> Dashboard
+            </a>
+            <h2 class="fw-bold mb-0">Micro-Store Stock Replenishment</h2>
+        </div>
+    </div>
+
+    <div class="bg-white p-4 rounded-4 border shadow-sm">
+        <div class="table-responsive">
+            <table class="table align-middle table-hover">
+                <thead class="text-muted small text-uppercase">
+                    <tr>
+                        <th>Product</th>
+                        <th>Price</th>
+                        <th>Current Quantity</th>
+                        <th>Reorder Threshold</th>
+                        <th>Status</th>
+                        <th style="min-width: 170px;">Update Stock</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for inv in inventory %}
+                    <tr class="{% if inv.quantity <= inv.reorder_level %}table-warning{% endif %}">
+                        <td>
+                            <div class="fw-bold">{{ inv.product_name }}</div>
+                            <span class="text-muted small">{{ inv.brand }}</span>
+                        </td>
+                        <td class="small">{{ inv.price | currency }}</td>
+                        <td class="fw-extrabold fs-6">{{ inv.quantity }}</td>
+                        <td class="text-muted small">{{ inv.reorder_level }}</td>
+                        <td>
+                            {% if inv.quantity <= inv.reorder_level %}
+                                <span class="badge bg-warning text-dark"><i class="fa-solid fa-triangle-exclamation me-1"></i> Reorder Required</span>
+                            {% else %}
+                                <span class="badge bg-success-subtle text-success">Adequate</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form action="{{ url_for('store.inventory') }}" method="POST" class="d-flex gap-2">
+                                <input type="hidden" name="product_id" value="{{ inv.product_id }}">
+                                <input type="number" name="quantity" class="form-control form-control-sm" value="{{ inv.quantity }}" min="0" style="width: 80px;" required>
+                                <button type="submit" class="btn btn-sm btn-outline-success">Restock</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

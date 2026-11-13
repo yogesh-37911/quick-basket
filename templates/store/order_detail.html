@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block title %}Fulfill Order #{{ order.order_id }} – QuickBasket{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="mb-4 pb-2 border-bottom">
+        <a href="{{ url_for('store.orders') }}" class="btn btn-sm btn-outline-secondary mb-2">
+            <i class="fa-solid fa-arrow-left me-1"></i> Back to Orders
+        </a>
+        <h2 class="fw-bold mb-0">Fulfill Order #{{ order.order_id }}</h2>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <!-- Packing & Dispatch Status Advance -->
+            <div class="bg-white p-4 rounded-4 border shadow-sm mb-4">
+                <h5 class="fw-bold mb-3 text-success">Order Fulfillment Pipeline</h5>
+                <form action="{{ url_for('store.update_status', order_id=order.order_id) }}" method="POST">
+                    <div class="d-flex flex-wrap gap-2">
+                        {% if order.status == 'PLACED' %}
+                            <button type="submit" name="status" value="CONFIRMED" class="btn btn-info text-white fw-bold px-4 py-2">
+                                <i class="fa-solid fa-check me-2"></i> Confirm Order
+                            </button>
+                        {% elif order.status == 'CONFIRMED' %}
+                            <button type="submit" name="status" value="PACKED" class="btn btn-warning fw-bold px-4 py-2">
+                                <i class="fa-solid fa-box me-2"></i> Mark as Packed
+                            </button>
+                        {% elif order.status == 'PACKED' %}
+                            <button type="submit" name="status" value="DISPATCHED" class="btn btn-secondary fw-bold px-4 py-2">
+                                <i class="fa-solid fa-person-biking me-2"></i> Handover to Rider (Dispatch)
+                            </button>
+                        {% else %}
+                            <span class="badge bg-{{ order.status | status_badge }} fs-6 p-2">Status: {{ order.status }}</span>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+
+            <!-- Items to Pack -->
+            <div class="bg-white p-4 rounded-4 border shadow-sm">
+                <h5 class="fw-bold mb-3">Items to Pack (Pick List)</h5>
+                <ul class="list-group list-group-flush">
+                    {% for it in items %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <div>
+                            <span class="fw-bold fs-6 me-2">{{ it.quantity }}x</span>
+                            <span class="fw-semibold">{{ it.product_name }}</span>
+                            <div class="text-muted small ms-4">{{ it.brand }} &bull; Unit: {{ it.unit_price | currency }}</div>
+                        </div>
+                        <input type="checkbox" class="form-check-input fs-5 border-2 border-success" title="Check when packed">
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="bg-white p-4 rounded-4 border shadow-sm mb-4">
+                <h6 class="fw-bold mb-3 text-success"><i class="fa-solid fa-user me-2"></i> Customer Contact</h6>
+                <div class="fw-bold fs-6">{{ order.customer_name }}</div>
+                <div class="text-muted small mb-2"><i class="fa-solid fa-phone me-1"></i> {{ order.customer_phone }}</div>
+                <div class="p-3 bg-light rounded-3 small">
+                    <div class="fw-semibold">{{ order.street }}</div>
+                    <div>{{ order.city }} - {{ order.pincode }}</div>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-4 border shadow-sm">
+                <h6 class="fw-bold mb-3 text-success"><i class="fa-solid fa-receipt me-2"></i> Financial Breakdown</h6>
+                <div class="d-flex justify-content-between small mb-1">
+                    <span class="text-muted">Subtotal:</span>
+                    <span>{{ order.subtotal | currency }}</span>
+                </div>
+                <div class="d-flex justify-content-between small mb-1 text-success">
+                    <span>Discount:</span>
+                    <span>-{{ order.discount | currency }}</span>
+                </div>
+                <hr class="my-2">
+                <div class="d-flex justify-content-between fw-bold">
+                    <span>Total Amount:</span>
+                    <span class="text-success">{{ order.total_amount | currency }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

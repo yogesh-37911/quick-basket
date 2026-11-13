@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+
+{% block title %}Demo Checkout – QuickBasket{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="mb-4 pb-2 border-bottom">
+        <h2 class="fw-bold mb-1">Demo Checkout</h2>
+        <p class="text-muted small mb-0">Choose a delivery address and a simulated payment method</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('orders.place_order') }}">
+        <div class="row g-4">
+            <!-- Left Column: Delivery & Payment Options -->
+            <div class="col-lg-8">
+                <!-- 1. Delivery Address Selection -->
+                <div class="bg-white p-4 rounded-4 border shadow-sm mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0 text-success">
+                            <i class="fa-solid fa-location-dot me-2"></i> 1. Delivery Address
+                        </h5>
+                        <a href="{{ url_for('customer.addresses') }}" class="btn btn-sm btn-outline-custom">Manage Addresses</a>
+                    </div>
+
+                    {% if addresses %}
+                    <div class="row g-3">
+                        {% for addr in addresses %}
+                        <div class="col-md-6">
+                            <label class="card p-3 border rounded-3 h-100 cursor-pointer address-card position-relative" style="cursor: pointer;">
+                                <div class="d-flex align-items-start gap-2">
+                                    <input type="radio" name="address_id" value="{{ addr.address_id }}" class="form-check-input mt-1" {% if addr.is_default == 'Y' or loop.first %}checked{% endif %}>
+                                    <div>
+                                        <div class="fw-bold small">{{ addr.street }}</div>
+                                        <div class="text-muted small">{{ addr.city }} - {{ addr.pincode }}</div>
+                                        {% if addr.is_default == 'Y' %}
+                                            <span class="badge bg-success-subtle text-success small mt-1">Default Address</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="alert alert-warning">
+                        You have not saved any addresses yet. <a href="{{ url_for('customer.addresses') }}" class="fw-bold">Add an address now</a> before continuing.
+                    </div>
+                    {% endif %}
+
+                    <!-- Delivery Instructions (JSON - Task 10) -->
+                    <div class="mt-3">
+                        <label class="form-label small fw-semibold text-muted">Delivery Instructions (Optional, stored as JSON):</label>
+                        <input type="text" name="delivery_notes" class="form-control form-control-sm" placeholder="e.g. Leave at front door, call upon arrival">
+                    </div>
+                </div>
+
+                <!-- 2. Micro-fulfillment Store Selection (Module 3 / Task 1) -->
+                <div class="bg-white p-4 rounded-4 border shadow-sm mb-4">
+                    <h5 class="fw-bold mb-3 text-success">
+                        <i class="fa-solid fa-store me-2"></i> 2. Select Fulfillment Micro-Store
+                    </h5>
+                    <select name="store_id" class="form-select">
+                        {% for s in stores %}
+                        <option value="{{ s.store_id }}">
+                            {{ s.store_name }} ({{ s.city }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-text small text-muted">Inventory will be checked and atomically deducted from this store's stock via PL/SQL.</div>
+                </div>
+
+                <!-- 3. Payment Method Simulation (Module 5) -->
+                <div class="bg-white p-4 rounded-4 border shadow-sm">
+                    <h5 class="fw-bold mb-3 text-success">
+                        <i class="fa-solid fa-credit-card me-2"></i> 3. Demo Payment Method
+                    </h5>
+                    <div class="alert alert-warning small">
+                        Demo only: no bank, UPI app, or payment gateway is connected. Do not enter real payment details.
+                    </div>
+
+                    <div class="d-flex flex-column gap-2">
+                        <label class="card p-3 border rounded-3 cursor-pointer">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div class="d-flex align-items-center gap-3">
+                                    <input type="radio" name="payment_mode" value="UPI" class="form-check-input" checked>
+                                    <div>
+                                        <div class="fw-bold">UPI / Demo QR</div>
+                                        <div class="text-muted small">A random, non-payable QR is shown on the next step</div>
+                                    </div>
+                                </div>
+                                <i class="fa-brands fa-google-pay fs-3 text-muted"></i>
+                            </div>
+                        </label>
+
+                        <label class="card p-3 border rounded-3 cursor-pointer">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div class="d-flex align-items-center gap-3">
+                                    <input type="radio" name="payment_mode" value="CARD" class="form-check-input">
+                                    <div>
+                                        <div class="fw-bold">Credit / Debit Card (Demo)</div>
+                                        <div class="text-muted small">Enter dummy card details on the next step; they are not saved</div>
+                                    </div>
+                                </div>
+                                <i class="fa-brands fa-cc-visa fs-3 text-muted"></i>
+                            </div>
+                        </label>
+
+                        <label class="card p-3 border rounded-3 cursor-pointer">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div class="d-flex align-items-center gap-3">
+                                    <input type="radio" name="payment_mode" value="COD" class="form-check-input">
+                                    <div>
+                                        <div class="fw-bold">Cash on Delivery (COD)</div>
+                                        <div class="text-muted small">No online payment; record payment as pending until delivery</div>
+                                    </div>
+                                </div>
+                                <i class="fa-solid fa-money-bill-1-wave fs-3 text-muted"></i>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Order Summary -->
+            <div class="col-lg-4">
+                <div class="bg-white p-4 rounded-4 border shadow-sm sticky-top" style="top: 85px;">
+                    <h5 class="fw-bold mb-3">Order Summary</h5>
+                    
+                    <div class="mb-3" style="max-height: 220px; overflow-y: auto;">
+                        {% for it in cart_items %}
+                        <div class="d-flex justify-content-between small mb-2 pb-2 border-bottom">
+                            <div>
+                                <span class="fw-semibold">{{ it.quantity }}x</span> {{ it.product_name }}
+                            </div>
+                            <span class="fw-bold">{{ it.line_total | currency }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-2 small">
+                        <span class="text-muted">Subtotal</span>
+                        <span>{{ subtotal | currency }}</span>
+                    </div>
+                    {% if discount > 0 %}
+                    <div class="d-flex justify-content-between mb-2 small text-success">
+                        <span>Coupon Discount</span>
+                        <span>-{{ discount | currency }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="d-flex justify-content-between mb-3 small">
+                        <span class="text-muted">Delivery</span>
+                        <span>{% if delivery_charge == 0 %}<strong class="text-success">FREE</strong>{% else %}{{ delivery_charge | currency }}{% endif %}</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <span class="fs-5 fw-bold">Total Payable</span>
+                        <span class="fs-4 fw-extrabold text-success">{{ total | currency }}</span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary-custom w-100 py-3 fw-bold">
+                        <i class="fa-solid fa-basket-shopping me-2"></i> Place Demo Order
+                    </button>
+                    <div class="text-center small text-muted mt-2">
+                        <i class="fa-solid fa-database text-success me-1"></i> Order and inventory transaction
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

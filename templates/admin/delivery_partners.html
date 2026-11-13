@@ -1,0 +1,86 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Delivery Partners – QuickBasket Admin{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Delivery Partner Fleet</h3>
+        <p class="text-muted small mb-0">Manage delivery agents, availability flags, and assignments</p>
+    </div>
+    <button class="btn btn-primary-custom" data-bs-toggle="modal" data-bs-target="#addPartnerModal">
+        <i class="fa-solid fa-plus me-1"></i> Register Delivery Partner
+    </button>
+</div>
+
+<div class="bg-white p-4 rounded-4 border shadow-sm">
+    <div class="table-responsive">
+        <table class="table align-middle table-hover">
+            <thead class="text-muted small text-uppercase">
+                <tr>
+                    <th>Partner ID</th>
+                    <th>Partner Name</th>
+                    <th>Phone</th>
+                    <th>Vehicle No</th>
+                    <th>Availability</th>
+                    <th>Active Deliveries</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for dp in partners %}
+                <tr>
+                    <td class="fw-bold">#{{ dp.partner_id }}</td>
+                    <td class="fw-semibold">{{ dp.name }}</td>
+                    <td>{{ dp.phone }}</td>
+                    <td class="small">{{ dp.vehicle_no or '-' }}</td>
+                    <td>
+                        <span class="badge bg-{% if dp.availability == 'Y' %}success{% else %}secondary{% endif %}">
+                            {% if dp.availability == 'Y' %}Available (On Duty){% else %}Off Duty{% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        {% if dp.active_deliveries > 0 %}
+                            <span class="badge bg-warning text-dark">{{ dp.active_deliveries }} in progress</span>
+                        {% else %}
+                            <span class="badge bg-light text-muted border">Idle</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="addPartnerModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Register Delivery Partner</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('admin.delivery_partners') }}" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Partner Full Name *</label>
+                        <input type="text" name="name" class="form-control" placeholder="Ravi Kumar" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Phone Number *</label>
+                        <input type="tel" name="phone" class="form-control" placeholder="9890019999" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Vehicle Number</label>
+                        <input type="text" name="vehicle_no" class="form-control" placeholder="MH12 AB 9999">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary-custom">Register Partner</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

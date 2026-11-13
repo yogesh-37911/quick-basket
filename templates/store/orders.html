@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}Store Orders – QuickBasket{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <a href="{{ url_for('store.dashboard') }}" class="btn btn-sm btn-outline-secondary mb-2">
+                <i class="fa-solid fa-arrow-left me-1"></i> Dashboard
+            </a>
+            <h2 class="fw-bold mb-0">Incoming Store Orders</h2>
+        </div>
+    </div>
+
+    <div class="bg-white p-4 rounded-4 border shadow-sm">
+        <div class="table-responsive">
+            <table class="table align-middle table-hover">
+                <thead class="text-muted small text-uppercase">
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Customer</th>
+                        <th>Contact</th>
+                        <th>Order Date</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Fulfillment Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for o in orders %}
+                    <tr>
+                        <td class="fw-bold">#{{ o.order_id }}</td>
+                        <td class="fw-semibold">{{ o.customer_name }}</td>
+                        <td class="small">{{ o.customer_phone }}</td>
+                        <td class="small text-muted">{{ o.order_date.split(' ')[0] if o.order_date else '' }}</td>
+                        <td class="fw-bold text-success">{{ o.total_amount | currency }}</td>
+                        <td><span class="badge bg-{{ o.status | status_badge }}">{{ o.status }}</span></td>
+                        <td>
+                            <a href="{{ url_for('store.order_detail', order_id=o.order_id) }}" class="btn btn-sm btn-primary-custom py-1 px-3">
+                                Fulfill Order
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

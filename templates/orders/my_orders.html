@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block title %}My Orders – QuickBasket{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="mb-4 pb-2 border-bottom">
+        <h2 class="fw-bold mb-1">Order History</h2>
+        <p class="text-muted small mb-0">Track and manage your past and active grocery orders</p>
+    </div>
+
+    {% if orders %}
+    <div class="d-flex flex-column gap-3">
+        {% for o in orders %}
+        <div class="bg-white p-4 rounded-4 border shadow-sm">
+            <div class="row align-items-center g-3">
+                <div class="col-md-3">
+                    <span class="badge bg-{{ o.status | status_badge }} mb-1">{{ o.status }}</span>
+                    <h5 class="fw-bold mb-0">Order #{{ o.order_id }}</h5>
+                    <div class="text-muted small">{{ o.order_date.split(' ')[0] if o.order_date else '' }}</div>
+                </div>
+                <div class="col-md-3">
+                    <div class="small text-muted">Fulfillment Store</div>
+                    <div class="fw-semibold small">{{ o.store_name }}</div>
+                    <div class="text-muted small">{{ o.item_count }} item(s)</div>
+                </div>
+                <div class="col-md-3">
+                    <div class="small text-muted">Amount &amp; Payment</div>
+                    <div class="fw-bold text-success fs-5">{{ o.total_amount | currency }}</div>
+                    <div class="small text-muted">{{ o.payment_mode }} &bull; {{ o.payment_status }}</div>
+                </div>
+                <div class="col-md-3 text-md-end">
+                    <a href="{{ url_for('orders.order_detail', order_id=o.order_id) }}" class="btn btn-sm btn-outline-custom mb-1">
+                        View Details
+                    </a>
+                    {% if o.status not in ('DELIVERED', 'CANCELLED') %}
+                    <a href="{{ url_for('orders.track', order_id=o.order_id) }}" class="btn btn-sm btn-primary-custom mb-1">
+                        <i class="fa-solid fa-location-dot"></i> Track
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="bg-white rounded-4 p-5 text-center border">
+        <i class="fa-solid fa-receipt text-muted display-4 mb-3"></i>
+        <h4>No orders found</h4>
+        <p class="text-muted">You haven't placed any orders yet.</p>
+        <a href="{{ url_for('products.catalogue') }}" class="btn btn-primary-custom">Browse Products</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

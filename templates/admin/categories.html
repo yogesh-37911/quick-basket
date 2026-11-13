@@ -1,0 +1,77 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Categories – QuickBasket Admin{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Category Hierarchy Management</h3>
+        <p class="text-muted small mb-0">Self-referencing tree structure (Oracle CONNECT BY PRIOR)</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Existing Categories Table -->
+    <div class="col-lg-8">
+        <div class="bg-white p-4 rounded-4 border shadow-sm">
+            <div class="table-responsive">
+                <table class="table align-middle table-hover">
+                    <thead class="text-muted small text-uppercase">
+                        <tr>
+                            <th>Category ID</th>
+                            <th>Category Name</th>
+                            <th>Parent Category</th>
+                            <th>Active Products</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in categories %}
+                        <tr>
+                            <td class="fw-bold">#{{ c.category_id }}</td>
+                            <td>
+                                {% if c.parent_category_id %}
+                                    <i class="fa-solid fa-arrow-turn-down-right text-muted ms-3 me-2"></i>
+                                    <span class="fw-semibold text-dark">{{ c.category_name }}</span>
+                                {% else %}
+                                    <i class="fa-solid fa-folder text-success me-2"></i>
+                                    <span class="fw-bold text-success">{{ c.category_name }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ c.parent_name or '<span class="text-muted">Top-Level</span>' | safe }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ c.prod_count }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Category Form -->
+    <div class="col-lg-4">
+        <div class="bg-white p-4 rounded-4 border shadow-sm">
+            <h5 class="fw-bold mb-3 text-success"><i class="fa-solid fa-plus me-2"></i> Add Category</h5>
+            <form action="{{ url_for('admin.categories') }}" method="POST">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Category Name *</label>
+                    <input type="text" name="name" class="form-control" placeholder="e.g. Frozen Foods" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Parent Category (Optional)</label>
+                    <select name="parent_category_id" class="form-select">
+                        <option value="">None (Top-Level Category)</option>
+                        {% for c in categories %}
+                            {% if not c.parent_category_id %}
+                            <option value="{{ c.category_id }}">{{ c.category_name }}</option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary-custom w-100 py-2">
+                    Create Category
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
