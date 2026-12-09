@@ -5,6 +5,7 @@ load_dotenv()
 
 class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "quickbasket-dev-secret-key-3b8a1f2e")
+    DATABASE_URL = os.getenv("DATABASE_URL")
     
     # Oracle DB Config
     ORACLE_USER = os.getenv("ORACLE_USER", "qb_app")

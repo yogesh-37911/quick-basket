@@ -1,6 +1,6 @@
 import os
 import logging
-from flask import Flask, render_template, session
+from flask import Flask, redirect, render_template, session, url_for
 from config import Config
 from database import init_db, get_db
 
@@ -12,12 +12,18 @@ def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
 
+    @app.route('/favicon.ico')
+    def favicon():
+        return redirect(url_for('static', filename='favicon.svg'))
+
     # Initialize Database
     with app.app_context():
         try:
             init_db(app)
         except Exception as e:
             logger.error(f"Failed to initialize database: {e}")
+            if Config.DATABASE_URL:
+                raise
 
     # Register Blueprints
     from routes.auth import auth_bp

@@ -4,6 +4,9 @@ import json
 import logging
 from datetime import datetime, date
 import sqlite3
+import re
+import tempfile
+from contextlib import closing
 from config import Config
 
 logger = logging.getLogger("quickbasket.database")
@@ -17,13 +20,21 @@ except ImportError:
     logger.warning("oracledb module not available.")
 
 _oracle_pool = None
+_postgres = False
 _use_fallback = False
 _fallback_db_path = os.path.join(os.path.dirname(__file__), "quickbasket_dev.db")
 
 
 def init_db(app=None):
     """Initialize DB connection (try Oracle first, fallback to SQLite if needed)"""
-    global _oracle_pool, _use_fallback
+    global _oracle_pool, _use_fallback, _postgres
+
+    if Config.DATABASE_URL:
+        _init_postgres_schema()
+        _postgres = True
+        _use_fallback = False
+        logger.info("Connected to Neon PostgreSQL.")
+        return True
 
     if ORACLE_AVAILABLE:
         try:
@@ -65,10 +76,170 @@ def init_db(app=None):
 def get_db():
     """Returns a DB wrapper object with cursor/execute/commit/rollback methods"""
     global _oracle_pool, _use_fallback
+    if _postgres:
+        return PostgresConnectionWrapper(_open_postgres_connection())
     if not _use_fallback and _oracle_pool:
         return OracleConnectionWrapper(_oracle_pool.acquire())
     else:
         return FallbackConnectionWrapper(_get_fallback_conn())
+
+
+def _open_postgres_connection():
+    import psycopg
+    from psycopg.rows import dict_row
+    return psycopg.connect(Config.DATABASE_URL, row_factory=dict_row, connect_timeout=10)
+
+
+class PostgresConnectionWrapper:
+    def __init__(self, connection):
+        self.raw_conn = connection
+        self.is_oracle = False
+
+    def cursor(self):
+        return PostgresCursorWrapper(self.raw_conn.cursor())
+
+    def commit(self):
+        self.raw_conn.commit()
+
+    def rollback(self):
+        self.raw_conn.rollback()
+
+    def close(self):
+        self.raw_conn.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        if exc_type:
+            self.rollback()
+        self.close()
+
+
+class _PostgresRow(dict):
+    """Mapping row that also supports the positional indexing used by legacy code."""
+    def __init__(self, row):
+        super().__init__((key.lower(), value) for key, value in row.items())
+        self._values = tuple(row.values())
+
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return self._values[key]
+        return super().__getitem__(key.lower())
+
+
+class PostgresCursorWrapper:
+    _identity_columns = {
+        "customer": "customer_id", "address": "address_id", "vendor": "vendor_id",
+        "store": "store_id", "category": "category_id", "product": "product_id",
+        "product_specification": "specification_id", "inventory": "inventory_id",
+        "cart": "cart_id", "orders": "order_id", "payment": "payment_id",
+        "refund": "refund_id", "delivery_partner": "partner_id", "delivery": "delivery_id",
+        "review": "review_id", "coupon": "coupon_id", "order_status_history": "history_id",
+        "app_user": "user_id",
+    }
+
+    def __init__(self, raw_cursor):
+        self.raw_cursor = raw_cursor
+        self._lastrowid = None
+
+    @staticmethod
+    def _convert_query(query):
+        q = query.replace("?", "%s")
+        q = re.sub(r"\bSYSDATE\b", "CURRENT_TIMESTAMP", q, flags=re.IGNORECASE)
+        q = re.sub(r"\bNVL\s*\(", "COALESCE(", q, flags=re.IGNORECASE)
+        q = re.sub(r"\s+FROM\s+dual\b", "", q, flags=re.IGNORECASE)
+        return q
+
+    def execute(self, query, params=None):
+        self._lastrowid = None
+        q = self._convert_query(query)
+        ignored = bool(re.match(r"\s*INSERT\s+OR\s+IGNORE\s+INTO\b", q, re.IGNORECASE))
+        if ignored:
+            q = re.sub(r"\bINSERT\s+OR\s+IGNORE\s+INTO\b", "INSERT INTO", q, count=1, flags=re.IGNORECASE)
+            q = q.rstrip().rstrip(";") + " ON CONFLICT DO NOTHING"
+        match = re.match(r"\s*INSERT\s+INTO\s+(\w+)\s*\(([^)]*)\)", q, re.IGNORECASE)
+        if match and not ignored:
+            table, columns = match.group(1).lower(), {c.strip().lower() for c in match.group(2).split(",")}
+            identity = self._identity_columns.get(table)
+            if identity and identity not in columns and "returning" not in q.lower():
+                q = q.rstrip().rstrip(";") + f" RETURNING {identity}"
+        result = self.raw_cursor.execute(q, params)
+        if match and "RETURNING" in q.upper():
+            row = self.raw_cursor.fetchone()
+            if row:
+                self._lastrowid = next(iter(row.values()))
+        return result
+
+    def executemany(self, query, seq_of_params):
+        q = self._convert_query(query)
+        if re.match(r"\s*INSERT\s+OR\s+IGNORE\s+INTO\b", q, re.IGNORECASE):
+            q = re.sub(r"\bINSERT\s+OR\s+IGNORE\s+INTO\b", "INSERT INTO", q, count=1, flags=re.IGNORECASE)
+            q = q.rstrip().rstrip(";") + " ON CONFLICT DO NOTHING"
+        return self.raw_cursor.executemany(q, seq_of_params)
+
+    def fetchone(self):
+        row = self.raw_cursor.fetchone()
+        return _PostgresRow(row) if row is not None else None
+
+    def fetchall(self):
+        return [_PostgresRow(row) for row in self.raw_cursor.fetchall()]
+
+    @property
+    def rowcount(self):
+        return self.raw_cursor.rowcount
+
+    @property
+    def lastrowid(self):
+        return self._lastrowid
+
+    def callproc(self, procname, params):
+        raise NotImplementedError("Oracle PL/SQL procedures are not available on Neon PostgreSQL.")
+
+    def close(self):
+        self.raw_cursor.close()
+
+
+def _init_postgres_schema():
+    """Create the app's PostgreSQL tables and seed an empty database with demo data."""
+    global _fallback_db_path
+    with tempfile.TemporaryDirectory(prefix="quickbasket-seed-") as seed_dir:
+        original_path = _fallback_db_path
+        _fallback_db_path = os.path.join(seed_dir, "seed.db")
+        try:
+            _init_fallback_schema()
+            sqlite_conn = _get_fallback_conn()
+            with closing(sqlite_conn):
+                with _open_postgres_connection() as pg_conn:
+                    pg_cur = pg_conn.cursor()
+                    for (ddl,) in sqlite_conn.execute(
+                        "SELECT sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY rowid"
+                    ):
+                        pg_cur.execute(ddl.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY"))
+                    pg_cur.execute("SELECT COUNT(*) AS count FROM product")
+                    if pg_cur.fetchone()["count"] == 0:
+                        tables = [row[0] for row in sqlite_conn.execute(
+                            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY rowid"
+                        )]
+                        for table in tables:
+                            cols = [row[1] for row in sqlite_conn.execute(f'PRAGMA table_info("{table}")')]
+                            if not cols:
+                                continue
+                            values = sqlite_conn.execute(f'SELECT * FROM "{table}"').fetchall()
+                            placeholders = ", ".join(["%s"] * len(cols))
+                            colnames = ", ".join(f'"{col}"' for col in cols)
+                            pg_cur.executemany(
+                                f'INSERT INTO "{table}" ({colnames}) VALUES ({placeholders}) ON CONFLICT DO NOTHING',
+                                [tuple(row) for row in values],
+                            )
+                    for table, column in PostgresCursorWrapper._identity_columns.items():
+                        pg_cur.execute(
+                            "SELECT setval(pg_get_serial_sequence(%s, %s), COALESCE(MAX(" + column + "), 1), MAX(" + column + ") IS NOT NULL) FROM " + table,
+                            (table, column),
+                        )
+                    pg_conn.commit()
+        finally:
+            _fallback_db_path = original_path
 
 
 class OracleConnectionWrapper:
