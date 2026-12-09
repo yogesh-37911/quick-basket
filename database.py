@@ -148,6 +148,7 @@ class PostgresCursorWrapper:
         q = query.replace("?", "%s")
         q = re.sub(r"\bSYSDATE\b", "CURRENT_TIMESTAMP", q, flags=re.IGNORECASE)
         q = re.sub(r"\bNVL\s*\(", "COALESCE(", q, flags=re.IGNORECASE)
+        q = re.sub(r"\bIFNULL\s*\(", "COALESCE(", q, flags=re.IGNORECASE)
         q = re.sub(r"\s+FROM\s+dual\b", "", q, flags=re.IGNORECASE)
         return q
 
