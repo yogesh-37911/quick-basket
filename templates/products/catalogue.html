@@ -97,11 +97,11 @@
                             {% elif p.total_stock <= 10 %}
                                 <span class="badge bg-warning text-dark product-badge-stock">Only {{ p.total_stock }} left</span>
                             {% else %}
-                                <span class="badge bg-success product-badge-stock">In Stock</span>
+                                <span class="badge bg-success product-badge-stock">{{ p.total_stock }} units in stock</span>
                             {% endif %}
                         </div>
                         <div class="product-body">
-                            <div class="product-brand">{{ p.brand or 'QuickBasket' }} &bull; {{ p.category_name }}</div>
+                            <div class="product-brand">{% if p.product_id == 15 %}MTR Idli Batter{% else %}{{ p.brand or 'QuickBasket' }} &bull; {{ p.category_name }}{% endif %}</div>
                             <a href="{{ url_for('products.detail', product_id=p.product_id) }}" class="text-decoration-none">
                                 <h5 class="product-title">{{ p.product_name }}</h5>
                             </a>

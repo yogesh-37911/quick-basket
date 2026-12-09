@@ -97,7 +97,7 @@ INSERT INTO product (product_id, category_id, product_name, brand, price, descri
  (12,3,'Paneer 200g'             ,'Amul'        ,82.00 ,'Fresh cottage cheese'                      ,'/static/img/paneer.jpg','Y'),
  (13,3,'Curd 400g'               ,'Mother Dairy',35.00 ,'Thick set curd'                            ,'/static/img/curd.jpg','Y'),
  (14,3,'Butter 100g'             ,'Amul'        ,58.00 ,'Salted butter'                             ,'/static/img/butter.jpg','Y'),
- (15,3,'Ghee 1L'                 ,'Nandini'     ,620.00,'Pure cow ghee'                            ,'/static/img/ghee.jpg','Y'),
+ (15,3,'Idli'                    ,'MTR'        ,620.00,'Pure cow ghee'                            ,'/static/img/ghee.jpg','Y'),
  (16,6,'Basmati Rice 5kg'        ,'India Gate'  ,649.00,'Aged basmati rice'                        ,'/static/img/basmati.jpg','Y'),
  (17,6,'Whole Wheat Flour 5kg'   ,'Aashirvaad'  ,265.00,'Chakki fresh atta'                        ,'/static/img/atta.jpg','Y'),
  (18,6,'Quinoa 500g'             ,'Natures Best',210.00,'Protein rich quinoa'                      ,'/static/img/quinoa.jpg','Y'),
@@ -111,7 +111,7 @@ INSERT INTO product (product_id, category_id, product_name, brand, price, descri
  (26,1,'Pomegranate 1kg'         ,'FarmFresh'   ,190.00,'Kandhari pomegranates'                    ,'/static/img/pom.jpg','Y'),
  (27,2,'Capsicum Green 500g'     ,'GreenLeaf'   ,34.00 ,'Fresh green bell peppers'                 ,'/static/img/capsicum.jpg','Y'),
  (28,3,'Cheese Slices 200g'      ,'Amul'        ,145.00,'Processed cheese slices'                  ,'/static/img/cheese.jpg','Y'),
- (29,7,'Shampoo 340ml'           ,'Dove'        ,210.00,'Daily shine shampoo'                      ,'/static/img/shampoo.jpg','Y'),
+ (29,7,'Shampoo 340ml'           ,'Organic'     ,210.00,'Daily shine shampoo'                      ,'/static/img/shampoo.jpg','Y'),
  (30,8,'Dishwash Bar 200g x3'    ,'Vim'         ,54.00 ,'Lemon dishwash bars pack of 3'            ,'/static/img/vim.jpg','Y');
 COMMIT;
 
@@ -124,8 +124,8 @@ INSERT INTO product_specification (specification_id, product_id, specification_j
  (5,17,'{"brand":"Aashirvaad","weight":"5 kg","flour_type":"Whole Wheat","tags":["local","best_seller"]}'),
  (6,22,'{"brand":"Lays","weight":"150 g","flavour":"Salted","attributes":{"veg":true},"tags":["best_seller"]}'),
  (7,24,'{"brand":"Modern","weight":"400 g","shelf_life_days":4,"attributes":{"fresh":true},"tags":["fresh"]}'),
- (8,29,'{"brand":"Dove","volume":"340 ml","hair_type":"All","tags":["local"]}'),
- (9,15,'{"brand":"Nandini","volume":"1 L","purity":"100%","tags":["organic","local"]}'),
+ (8,29,'{"brand":"Organic","volume":"340 ml","hair_type":"All","tags":["local"]}'),
+ (9,15,'{"brand":"MTR","volume":"1 L","purity":"100%","tags":["organic","local"]}'),
  (10,5,'{"brand":"TropicalGold","weight":"1 pc","ripeness":"ready","tags":["organic","fresh"]}');
 COMMIT;
 
@@ -141,6 +141,34 @@ INSERT INTO inventory (inventory_id, store_id, product_id, quantity, reorder_lev
  (36,4,22,55,18),(37,4,24,20,7),(38,4,30,40,12),(39,4,1,22,7),(40,4,11,28,10),
  (41,5,2,65,18),(42,5,7,95,25),(43,5,9,30,10),(44,5,12,22,7),(45,5,14,18,6),
  (46,5,20,30,10),(47,5,23,35,10),(48,5,24,18,6),(49,5,26,20,6),(50,5,28,14,5);
+COMMIT;
+
+UPDATE inventory i
+SET quantity = quantity + 25
+WHERE inventory_id = (
+  SELECT MIN(inventory_id) FROM inventory WHERE product_id = i.product_id
+);
+INSERT INTO inventory (inventory_id, store_id, product_id, quantity, reorder_level)
+SELECT (SELECT NVL(MAX(inventory_id), 0) FROM inventory)
+         + ROW_NUMBER() OVER (ORDER BY p.product_id),
+       1, p.product_id, 25, 10
+FROM product p
+WHERE NOT EXISTS (
+  SELECT 1 FROM inventory i WHERE i.product_id = p.product_id
+);
+COMMIT;
+
+UPDATE inventory SET quantity = 25 WHERE quantity < 25;
+INSERT INTO inventory (inventory_id, store_id, product_id, quantity, reorder_level)
+SELECT (SELECT NVL(MAX(inventory_id), 0) FROM inventory)
+         + ROW_NUMBER() OVER (ORDER BY s.store_id, p.product_id),
+       s.store_id, p.product_id, 25, 10
+FROM store s CROSS JOIN product p
+WHERE s.is_active = 'Y'
+  AND NOT EXISTS (
+    SELECT 1 FROM inventory i
+    WHERE i.store_id = s.store_id AND i.product_id = p.product_id
+  );
 COMMIT;
 
 PROMPT === 9. DELIVERY PARTNERS (5) + APP_USER logins ===

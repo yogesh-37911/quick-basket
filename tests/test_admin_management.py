@@ -56,3 +56,27 @@ def test_admin_can_add_micro_store(admin_client):
 
     assert response.status_code == 200
     assert b'Connection Lifecycle Test Store' in response.data
+
+
+def test_admin_can_update_inventory(admin_client):
+    db = database.get_db()
+    with db:
+        cur = db.cursor()
+        cur.execute(
+            "SELECT inventory_id FROM inventory WHERE store_id = 1 AND product_id = 23"
+        )
+        inventory_id = cur.fetchone()['inventory_id']
+
+    response = admin_client.post(
+        '/admin/inventory?store_id=1',
+        data={'inventory_id': inventory_id, 'quantity': '42'},
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    assert b'Stock updated!' in response.data
+    db = database.get_db()
+    with db:
+        cur = db.cursor()
+        cur.execute("SELECT quantity FROM inventory WHERE inventory_id = ?", (inventory_id,))
+        assert cur.fetchone()['quantity'] == 42

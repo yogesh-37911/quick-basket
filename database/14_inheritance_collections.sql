@@ -68,7 +68,7 @@ INSERT INTO product_hierarchy VALUES (
               DATE '2026-08-01', 365, string_varray('local','best_seller')));
 INSERT INTO product_hierarchy VALUES (
  nonperishable_product_type(29,'Shampoo 340ml',210.00,
-              product_specification_type('Dove','340 ml','Haryana'),
+              product_specification_type('Organic','340 ml','Haryana'),
               DATE '2026-09-15', 720, string_varray('local')));
 COMMIT;
 

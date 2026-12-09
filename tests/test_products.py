@@ -18,10 +18,16 @@ def test_home_page(client):
     assert b"QuickBasket" in response.data
     assert b"Shop by Category" in response.data
 
+def test_favicon(client):
+    response = client.get('/favicon.ico', follow_redirects=True)
+    assert response.status_code == 200
+    assert response.mimetype == 'image/svg+xml'
+
 def test_product_catalogue(client):
     response = client.get('/products')
     assert response.status_code == 200
     assert b"Organic Apples" in response.data
+    assert b"units in stock" in response.data
 
 def test_product_search(client):
     response = client.get('/products?q=Milk')

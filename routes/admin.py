@@ -398,20 +398,30 @@ def stores():
 @admin_required
 def inventory():
     store_id = request.args.get('store_id', type=int)
-    db = get_db()
     if request.method == 'POST':
         inv_id = request.form.get('inventory_id', type=int)
         new_qty = request.form.get('quantity', type=int)
+        if not inv_id or new_qty is None or new_qty < 0:
+            flash("Enter a valid inventory item and non-negative quantity.", "danger")
+            return redirect(url_for('admin.inventory', store_id=store_id))
+
+        db = get_db()
         with db:
             cur = db.cursor()
             try:
                 cur.execute("UPDATE inventory SET quantity = ? WHERE inventory_id = ?", (new_qty, inv_id))
-                db.commit()
-                flash("Stock updated!", "success")
+                if cur.rowcount == 1:
+                    db.commit()
+                    flash("Stock updated!", "success")
+                else:
+                    db.rollback()
+                    flash("Inventory item not found.", "danger")
             except Exception as e:
                 db.rollback()
                 flash(f"Error: {e}", "danger")
+        return redirect(url_for('admin.inventory', store_id=store_id))
 
+    db = get_db()
     with db:
         cur = db.cursor()
         query = """

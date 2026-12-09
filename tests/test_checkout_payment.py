@@ -46,6 +46,16 @@ def test_checkout_shows_all_demo_payment_methods(customer_client):
     assert b'Cash on Delivery (COD)' in response.data
 
 
+def test_checkout_can_order_product_stocked_at_selected_store(customer_client):
+    response = customer_client.post('/cart/add', data={'product_id': 23, 'quantity': 1})
+    assert response.status_code == 302
+
+    response = _place_order(customer_client, 'COD')
+
+    assert response.status_code == 200
+    assert b'Order Confirmed' in response.data
+
+
 def test_upi_order_displays_demo_qr(customer_client):
     response = _place_order(customer_client, 'UPI')
 

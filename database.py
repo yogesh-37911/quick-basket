@@ -707,7 +707,7 @@ def _init_fallback_schema():
         (12, 3, 'Paneer 200g', 'Amul', 82.00, 'Fresh cottage cheese', 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=400', 'Y'),
         (13, 3, 'Curd 400g', 'Mother Dairy', 35.00, 'Thick set curd', 'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=400', 'Y'),
         (14, 3, 'Butter 100g', 'Amul', 58.00, 'Salted butter', 'https://images.unsplash.com/photo-1589985270826-4b7bb135bc9d?w=400', 'Y'),
-        (15, 3, 'Ghee 1L', 'Nandini', 620.00, 'Pure cow ghee', 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=400', 'Y'),
+        (15, 3, 'Idli Batter', 'MTR', 620.00, 'Idli Batter', 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=400', 'Y'),
         (16, 6, 'Basmati Rice 5kg', 'India Gate', 649.00, 'Aged basmati rice', 'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=400', 'Y'),
         (17, 6, 'Whole Wheat Flour 5kg', 'Aashirvaad', 265.00, 'Chakki fresh atta', 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400', 'Y'),
         (18, 6, 'Quinoa 500g', 'Natures Best', 210.00, 'Protein rich quinoa', 'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=400', 'Y'),
@@ -721,7 +721,7 @@ def _init_fallback_schema():
         (26, 1, 'Pomegranate 1kg', 'FarmFresh', 190.00, 'Kandhari pomegranates', 'https://images.unsplash.com/photo-1615485290382-441e4d049cb5?w=400', 'Y'),
         (27, 2, 'Capsicum Green 500g', 'GreenLeaf', 34.00, 'Fresh green bell peppers', 'https://images.unsplash.com/photo-1563565375-f3fdfdbefa83?w=400', 'Y'),
         (28, 3, 'Cheese Slices 200g', 'Amul', 145.00, 'Processed cheese slices', 'https://images.unsplash.com/photo-1624806992066-5ffcf7ca186b?w=400', 'Y'),
-        (29, 7, 'Shampoo 340ml', 'Dove', 210.00, 'Daily shine shampoo', 'https://images.unsplash.com/photo-1535585209827-a15fcdbc4c2d?w=400', 'Y'),
+        (29, 7, 'Shampoo 340ml', 'Organic', 210.00, 'Daily shine shampoo', 'https://images.unsplash.com/photo-1775126454577-4846f3e55cc5?w=400', 'Y'),
         (30, 8, 'Dishwash Bar 200g x3', 'Vim', 54.00, 'Lemon dishwash bars pack of 3', 'https://images.unsplash.com/photo-1583947215259-38e31be8751f?w=400', 'Y')
     ]
     cur.executemany("INSERT OR IGNORE INTO product (product_id, category_id, product_name, brand, price, description, image_url, is_active) VALUES (?,?,?,?,?,?,?,?)", products)
@@ -735,8 +735,8 @@ def _init_fallback_schema():
         (5, 17, '{"brand":"Aashirvaad","weight":"5 kg","flour_type":"Whole Wheat","tags":["local","best_seller"]}'),
         (6, 22, '{"brand":"Lays","weight":"150 g","flavour":"Salted","attributes":{"veg":true},"tags":["best_seller"]}'),
         (7, 24, '{"brand":"Modern","weight":"400 g","shelf_life_days":4,"attributes":{"fresh":true},"tags":["fresh"]}'),
-        (8, 29, '{"brand":"Dove","volume":"340 ml","hair_type":"All","tags":["local"]}'),
-        (9, 15, '{"brand":"Nandini","volume":"1 L","purity":"100%","tags":["organic","local"]}'),
+        (8, 29, '{"brand":"Organic","volume":"340 ml","hair_type":"All","tags":["local"]}'),
+        (9, 15, '{"brand":"MTR","volume":"1 L","purity":"100%","tags":["organic","local"]}'),
         (10, 5, '{"brand":"TropicalGold","weight":"1 pc","ripeness":"ready","tags":["organic","fresh"]}')
     ]
     cur.executemany("INSERT OR IGNORE INTO product_specification (specification_id, product_id, specification_json) VALUES (?,?,?)", specs)
@@ -755,6 +755,46 @@ def _init_fallback_schema():
         (46,5,20,30,10),(47,5,23,35,10),(48,5,24,18,6),(49,5,26,20,6),(50,5,28,14,5)
     ]
     cur.executemany("INSERT OR IGNORE INTO inventory (inventory_id, store_id, product_id, quantity, reorder_level) VALUES (?,?,?,?,?)", inventory)
+    for product in cur.execute("SELECT product_id FROM product").fetchall():
+        cur.execute(
+            "SELECT inventory_id FROM inventory WHERE product_id = ? ORDER BY store_id LIMIT 1",
+            (product[0],)
+        )
+        inventory_row = cur.fetchone()
+        if inventory_row:
+            cur.execute(
+                "UPDATE inventory SET quantity = quantity + 25 WHERE inventory_id = ?",
+                (inventory_row[0],)
+            )
+        else:
+            cur.execute(
+                "INSERT INTO inventory (store_id, product_id, quantity, reorder_level) VALUES (1, ?, 25, 10)",
+                (product[0],)
+            )
+    active_stores = [
+        row[0] for row in cur.execute(
+            "SELECT store_id FROM store WHERE is_active = 'Y'"
+        ).fetchall()
+    ]
+    product_ids = [row[0] for row in cur.execute("SELECT product_id FROM product").fetchall()]
+    for store_id in active_stores:
+        for product_id in product_ids:
+            cur.execute(
+                "SELECT inventory_id, quantity FROM inventory WHERE store_id = ? AND product_id = ?",
+                (store_id, product_id)
+            )
+            inventory_row = cur.fetchone()
+            if inventory_row:
+                if inventory_row[1] < 25:
+                    cur.execute(
+                        "UPDATE inventory SET quantity = 25 WHERE inventory_id = ?",
+                        (inventory_row[0],)
+                    )
+            else:
+                cur.execute(
+                    "INSERT INTO inventory (store_id, product_id, quantity, reorder_level) VALUES (?, ?, 25, 10)",
+                    (store_id, product_id)
+                )
 
     # Insert Delivery Partners
     partners = [
