@@ -163,7 +163,7 @@
                     <div class="border-bottom pb-2">
                         <div class="d-flex justify-content-between align-items-center">
                             <span class="fw-bold small">{{ rev.customer_name }}</span>
-                            <span class="text-muted small">{{ rev.review_date.split(' ')[0] if rev.review_date else '' }}</span>
+                            <span class="text-muted small">{{ (rev.review_date|string)[:10] if rev.review_date else '' }}</span>
                         </div>
                         <div class="star-rating small my-1">
                             {% for i in range(rev.rating) %}<i class="fa-solid fa-star"></i>{% endfor %}
